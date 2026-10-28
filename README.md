@@ -38,7 +38,7 @@ This MCP server gives any MCP-compatible AI client structured, compact access to
 
 ## Requirements
 
-- **Node.js 20 or newer**
+- **Node.js 22 or newer** — Node.js 24 LTS recommended; Node.js 20 reached end-of-life and is not supported
 - **An MCP-compatible AI client** — Claude Code, Claude Desktop, Cursor, VS Code Copilot, JetBrains AI, or any other
 - **A TeamCity server** whose REST API is reachable from your machine
 - **A TeamCity access token** — see [Configuration](#configuration)

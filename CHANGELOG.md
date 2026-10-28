@@ -5,6 +5,24 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] — 2026-10-27
+
+### Changed
+- **Node.js 22 or newer is required; Node.js 24 LTS is recommended.**
+  Node.js 20 reached end-of-life on 2026-04-30 and no longer receives
+  security updates, so it is no longer supported. `engines` is now
+  `>=22` (npm warns on older versions) and CI runs on Node.js 22 and 24.
+- `zod` upgraded from v3 to v4; the minimum `@modelcontextprotocol/sdk` is
+  now 1.32.1. Tool names, input schemas, and responses are unchanged.
+
+### Security
+- Fixed GHSA-mrhx-c7xc-m3w5 (zod: memory exhaustion while validating
+  oversized constrained collections) by upgrading to zod 4.6.7.
+- Updated the lockfile for transitive dependencies of the MCP SDK:
+  body-parser 2.4.0 (GHSA-27r3-jxmh-p828), qs 6.17.0
+  (GHSA-6pq8-jhm2-2vcw), fast-uri 3.1.9 (GHSA-w74x-v6f9-j3xg and
+  related advisories).
+
 ## [1.3.1] — 2026-08-24
 
 ### Added
@@ -112,6 +130,7 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   build comparison, and aggregated analysis contexts; Claude Desktop setup
   script and live smoke test.
 
+[1.4.0]: https://github.com/kate-horshchar/teamcity-qa-mcp/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/kate-horshchar/teamcity-qa-mcp/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/kate-horshchar/teamcity-qa-mcp/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/kate-horshchar/teamcity-qa-mcp/compare/v1.1.2...v1.2.0
