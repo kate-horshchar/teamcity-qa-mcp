@@ -1,6 +1,6 @@
 {
   "name": "teamcity-qa-mcp",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "Read-only MCP server for AI-assisted root-cause analysis of TeamCity build failures",
   "type": "module",
   "main": "dist/index.js",

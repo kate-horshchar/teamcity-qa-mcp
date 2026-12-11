@@ -8,7 +8,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { TeamCityClient } from "../client.js";
 import type { McpConfig } from "../schemas/common.js";
 import type { BuildSummaryCard } from "../schemas/build.js";
-import { success, failure, errorMessage, BuildIdInput } from "../schemas/common.js";
+import { success, failure, errorMessage, BuildIdInput, READ_ONLY } from "../schemas/common.js";
 import {
   normalizeBuildCard,
   normalizeBuildProblem,
@@ -16,7 +16,7 @@ import {
   normalizeChange,
 } from "../utils/normalization.js";
 import { extractLogExcerpt, logUnavailable, type LogExcerptResult } from "../utils/log-parsing.js";
-import { clusterByRootCause } from "../utils/matching.js";
+import { clusterByRootCause, limitClusters } from "../utils/matching.js";
 import {
   buildStatusMap,
   diffTestMaps,
@@ -24,6 +24,7 @@ import {
   truncateDiff,
   groupDiffByClass,
 } from "../utils/test-diff.js";
+import { singleConfigLocatorPart } from "../utils/target-resolution.js";
 
 export function registerAggregateTools(
   server: McpServer,
@@ -36,6 +37,7 @@ export function registerAggregateTools(
     "get_build_summary",
     "Get a compact summary card for a build: build details, problem count, and failed test count. Useful for quick build overview.",
     BuildIdInput.shape,
+    READ_ONLY,
     async ({ buildId }) => {
       try {
         const [rawBuild, problemCount, failedTestCount] = await Promise.all([
@@ -77,6 +79,7 @@ export function registerAggregateTools(
     "compare_builds",
     "Full diff of any two builds — works for green-vs-red, green-vs-green, or any pair. Shows test count breakdown per build, new/fixed/persistent failures, missing/new tests, and ignored status changes. Use group_by_class=true to aggregate by test class instead of listing individual tests.",
     CompareBuildsInput.shape,
+    READ_ONLY,
     async ({ buildId, baselineBuildId, group_by_class }) => {
       try {
         const [currentTests, baselineTests] = await Promise.all([
@@ -138,8 +141,9 @@ export function registerAggregateTools(
 
   server.tool(
     "get_failed_build_analysis_context",
-    "Aggregate a compact analysis context for a failed build. Returns clustered failures (not raw test list), build problems, changes, log excerpt, and auto-comparison with the previous green build. Designed for efficient LLM consumption.",
+    "Aggregate a compact analysis context for a failed build. Returns clustered failures (not raw test list), build problems, changes, log excerpt, and auto-comparison with the last green build of the same configuration and branch. Designed for efficient LLM consumption.",
     BuildIdInput.shape,
+    READ_ONLY,
     async ({ buildId }) => {
       try {
         // Fetch core data in parallel
@@ -173,17 +177,21 @@ export function registerAggregateTools(
         let comparison: {
           baselineBuildId: number;
           baselineBuildNumber: string;
+          baselineRule: string;
           newFailures: number;
           fixedTests: number;
           sameFailures: number;
           missingTests: number;
           newTests: number;
         } | null = null;
+        let noComparisonReason: string | undefined;
 
         try {
-          const recentSuccessful = await client.getBuilds(1, "SUCCESS");
-          if (recentSuccessful.length > 0) {
-            const baselineRaw = recentSuccessful[0] as any;
+          const found = await client.findBaselineBuild(rawBuild);
+          if (found.build === null) {
+            noComparisonReason = found.reason;
+          } else {
+            const baselineRaw = found.build;
             const [currentAllTests, baselineAllTests] = await Promise.all([
               client.getAllTests(buildId),
               client.getAllTests(baselineRaw.id),
@@ -197,22 +205,28 @@ export function registerAggregateTools(
             comparison = {
               baselineBuildId: baselineRaw.id,
               baselineBuildNumber: baselineRaw.number ?? String(baselineRaw.id),
+              baselineRule: found.rule,
               ...diffSummary,
             };
           }
-        } catch {
+        } catch (err) {
           // Comparison is best-effort — don't fail the whole context
+          noComparisonReason = `Comparison failed: ${errorMessage(err)}`;
         }
+
+        const { shown, omitted } = limitClusters(clusters);
 
         const context = {
           build,
           problems,
-          failureClusters: clusters,
+          failureClusters: shown,
+          ...omitted,
           totalFailedTests: failedTests.length,
           clusterCount: clusters.length,
           changes,
           logExcerpt,
           comparisonWithPreviousGreen: comparison,
+          ...(noComparisonReason ? { noComparisonReason } : {}),
         };
 
         return {
@@ -242,6 +256,7 @@ export function registerAggregateTools(
     "get_green_build_diff_context",
     "Aggregate analysis context for comparing two green (or any non-failed) builds. Returns grouped diff by class, changes for both builds, and optional neighboring build context. The green-build analogue of get_failed_build_analysis_context.",
     GreenBuildDiffInput.shape,
+    READ_ONLY,
     async ({ buildId, baselineBuildId, include_neighboring }) => {
       try {
         // Parallel fetch: builds, tests, changes for both
@@ -277,7 +292,9 @@ export function registerAggregateTools(
 
         if (include_neighboring) {
           try {
-            const recentBuilds = await client.getBuilds(10);
+            const recentBuilds = buildCard.buildTypeId
+              ? await client.getBuildsForLocator(singleConfigLocatorPart(buildCard.buildTypeId), { count: 10 })
+              : await client.getBuilds(10);
             const buildIds = (recentBuilds as any[]).map((b) => b.id as number);
 
             // Find positions of our two builds

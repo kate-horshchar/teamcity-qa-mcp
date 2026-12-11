@@ -3,12 +3,15 @@
 //
 // Dispatches based on CLI argument:
 //   setup-desktop  → Claude Desktop config setup
+//   --version, -v  → print the version
 //   (no args)      → MCP server (stdio)
 
 const command = process.argv[2];
 
 if (command === "setup-desktop") {
   import("./setup-desktop.js");
+} else if (command === "--version" || command === "-v") {
+  import("./utils/version.js").then(({ SERVER_VERSION }) => console.log(SERVER_VERSION));
 } else {
   import("dotenv/config").then(() => startServer());
 }
@@ -29,14 +32,11 @@ async function startServer() {
   const config = loadConfig();
   const client = new TeamCityClient(config);
 
-  // package.json is the single source of the version (works from both
-  // src/ via tsx and compiled dist/ — ../package.json is the repo root)
-  const { createRequire } = await import("node:module");
-  const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
+  const { SERVER_NAME, SERVER_VERSION } = await import("./utils/version.js");
 
   const server = new McpServer({
-    name: "teamcity-qa-mcp",
-    version,
+    name: SERVER_NAME,
+    version: SERVER_VERSION,
   });
 
   registerBuildDiscoveryTools(server, client);

@@ -161,8 +161,51 @@ describe("findCrossConfigClusters", () => {
         configCount: 2,
         buildTypeIds: ["Cfg_A", "Cfg_B"],
         totalTests: 8,
+        matchedBy: "type+message",
       },
     ]);
+  });
+
+  it("does not merge different messages of the same exception type", () => {
+    const assertion = (rootCause: string) => ({ rootCause, exceptionType: "AssertionError", count: 1, testNames: ["t"] });
+    const clusters = findCrossConfigClusters([
+      configResult({ buildTypeId: "Cfg_A", topClusters: [assertion("AssertionError: cart is empty")] }),
+      configResult({ buildTypeId: "Cfg_B", topClusters: [assertion("AssertionError: wrong title")] }),
+    ]);
+    expect(clusters).toEqual([]);
+  });
+
+  it("matches a telling type even when the messages differ", () => {
+    const dns = (host: string) => ({ rootCause: `java.net.UnknownHostException: ${host}`, exceptionType: "java.net.UnknownHostException", count: 1, testNames: ["t"] });
+    const clusters = findCrossConfigClusters([
+      configResult({ buildTypeId: "Cfg_A", topClusters: [dns("cart.internal")] }),
+      configResult({ buildTypeId: "Cfg_B", topClusters: [dns("pay.internal")] }),
+    ]);
+    expect(clusters).toHaveLength(1);
+    expect(clusters[0].matchedBy).toBe("type");
+  });
+
+  it("needs the same message for types that many unrelated bugs share", () => {
+    for (const type of ["java.lang.NullPointerException", "org.opentest4j.AssertionFailedError", "org.opentest4j.MultipleFailuresError", "TypeError", "TimeoutError", "org.openqa.selenium.NoSuchElementException", "panic", "java.lang.RuntimeException"]) {
+      const cause = (text: string) => ({ rootCause: `${type}: ${text}`, exceptionType: type, count: 1, testNames: ["t"] });
+      const clusters = (a: string, b: string) => findCrossConfigClusters([
+        configResult({ buildTypeId: "Cfg_A", topClusters: [cause(a)] }),
+        configResult({ buildTypeId: "Cfg_B", topClusters: [cause(b)] }),
+      ]);
+      expect(clusters("one", "two")).toHaveLength(0);
+      expect(clusters("one", "one")).toHaveLength(1);
+    }
+  });
+
+  it("merges messages that differ only in changing values", () => {
+    const refused = (port: number) => ({
+      rootCause: `ConnectionError: 127.0.0.1:${port} refused`, exceptionType: "ConnectionError", count: 1, testNames: ["t"],
+    });
+    const clusters = findCrossConfigClusters([
+      configResult({ buildTypeId: "Cfg_A", topClusters: [refused(54321)] }),
+      configResult({ buildTypeId: "Cfg_B", topClusters: [refused(54399)] }),
+    ]);
+    expect(clusters).toHaveLength(1);
   });
 
   it("matches by root-cause line when there is no exception type", () => {

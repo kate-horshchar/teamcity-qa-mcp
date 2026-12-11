@@ -27,7 +27,8 @@ One call returns three layers:
 1. **`summary`** — totals across the target: builds, failed/successful/running,
    failed tests, configurations with failures, and **`crossConfigClusters`** —
    root causes that hit two or more configurations at once. Independent test
-   suites rarely break identically, so a cross-config cluster is a strong
+   suites rarely break identically, so a cross-config cluster (same exception
+   type, and same message for generic types such as `AssertionError`) is a strong
    infrastructure signal (see [root cause detection](root-cause-detection.md)).
 2. **`perConfig`** — per-configuration breakdown: compact `buildsInWindow`
    counts (total/passed/failed/running), latest build status, failed test

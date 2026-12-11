@@ -225,6 +225,8 @@ Shared analysis logic for all TeamCity QA commands. Apply these rules whenever p
 
 - A test is flaky only if it has both passed and failed within the review window.
 - A test that only fails is broken, not flaky. Do not confuse the two.
+- Evaluate alternation within one build configuration and branch. A test that always passes in one configuration and always fails in another is an environment difference, not flakiness. Pass `buildTypeId` to `get_test_history`.
+- Failures concentrated on one agent (`agentName` in the history) point to the environment.
 - Pass/fail alternation with no code changes between builds is the strongest flaky signal.
 - Use graduated language: "likely flaky", "possibly unstable", "insufficient evidence."
 - Never say "definitely flaky" unless the data is overwhelming.

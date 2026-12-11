@@ -157,28 +157,90 @@ export function truncateDiff(
   };
 }
 
-/**
- * Extract class name from a fully-qualified test name.
- *
- * Examples:
- *   "com.example.SomeClass.testMethod"  → "SomeClass"
- *   "SomeClass.testMethod"              → "SomeClass"
- *   "testMethod"                        → "testMethod"
- */
-export function extractClassName(fqn: string): string {
-  const parts = fqn.split(".");
-  if (parts.length >= 2) {
-    return parts[parts.length - 2];
-  }
-  return fqn;
+const IDENTIFIER = "[\\p{L}_$][\\p{L}\\p{N}_$+`]*";
+/** "package.Class." — what follows may be any method name, even a sentence. */
+const CLASS_PREFIX = new RegExp(`^(?:${IDENTIFIER}\\.)+(?=\\S)`, "u");
+/** NUnit: "Namespace.Class(\"argument\").Method". */
+const PARAMETERIZED_CLASS = new RegExp(`^(?:${IDENTIFIER}\\.)*(${IDENTIFIER}\\(.*?\\))\\.([\\p{L}_].*)$`, "u");
+const SCRIPT_FILE = /\.[cm]?[jt]sx?:?$/;
+
+/** Splits a name that starts with a qualified class name, or returns null. */
+function splitQualifiedName(name: string): { className: string; methodName: string } | null {
+  if (SCRIPT_FILE.test(name.split(/[\s([]/, 1)[0])) return null; // "cart.spec.ts > pays"
+
+  const parameterized = name.match(PARAMETERIZED_CLASS);
+  if (parameterized) return { className: parameterized[1], methodName: parameterized[2] };
+
+  const prefix = name.match(CLASS_PREFIX)?.[0];
+  if (!prefix) return null;
+  const segments = prefix.slice(0, -1).split(".");
+  const methodName = name.slice(prefix.length);
+  // "v1.5 works" is a sentence, not a class and a method
+  if (segments.length === 1 && /^\d/.test(methodName)) return null;
+  return { className: segments[segments.length - 1], methodName };
 }
 
 /**
- * Extract method name (last segment) from a fully-qualified test name.
+ * Split a test name into its group (class, suite, package, file) and the test.
+ *
+ * Examples:
+ *   "com.example.SomeClass.testMethod"        → SomeClass / testMethod       (Java, .NET)
+ *   "Suite (x): com.example.SomeClass.test"   → SomeClass / test             (TestNG)
+ *   "Shop.CartTests(\"chrome\").Adds"         → CartTests("chrome") / Adds   (NUnit)
+ *   "tests.test_cart.test_add[1.5-x]"         → test_cart / test_add[1.5-x]  (pytest)
+ *   "cart.test.js: Cart: total is 9.99"       → cart.test.js: Cart / total is 9.99
+ *   "github.com/org/cart.TestAdd/zero"        → cart / TestAdd/zero          (Go)
+ *   "cart::tests::adds"                       → cart::tests / adds           (Rust)
+ *   "testMethod"                              → testMethod / testMethod
  */
-function extractMethodName(fqn: string): string {
-  const parts = fqn.split(".");
-  return parts[parts.length - 1];
+export function splitTestName(name: string): { className: string; methodName: string } {
+  // Go: "path/to/pkg.TestName/subtest"
+  const go = name.match(/^(?:\S*\/)([^/\s]+)\.((?:Test|Benchmark|Example|Fuzz)\w*(?:\/.*)?)$/);
+  if (go) return { className: go[1], methodName: go[2] };
+
+  // Java, .NET, Python: "package.Class.method"
+  const qualified = splitQualifiedName(name);
+  if (qualified) return qualified;
+
+  // TestNG and others: "Suite name: package.Class.method"
+  if (!SCRIPT_FILE.test(name.split(/\s/, 1)[0])) {
+    for (let at = name.indexOf(": "); at !== -1; at = name.indexOf(": ", at + 2)) {
+      const inner = splitQualifiedName(name.slice(at + 2));
+      if (inner) return inner;
+    }
+  }
+
+  // Trailing parameters may contain any of the separators below
+  const base = name.replace(/[([][^()[\]]*[)\]]$/, "") || name;
+  const split = (at: number, length: number) => ({
+    className: base.slice(0, at),
+    methodName: name.slice(at + length),
+  });
+
+  // Suites, as joined by TeamCity and by JavaScript reporters
+  for (const separator of [" › ", " > ", ": "]) {
+    const at = base.lastIndexOf(separator);
+    if (at > 0) return split(at, separator.length);
+  }
+
+  // Rust, PHP, pytest node IDs, C++ namespaces
+  const colons = base.lastIndexOf("::");
+  if (colons > 0 && !base.slice(colons).includes(".")) {
+    const { className, methodName } = split(colons, 2);
+    return { className: className.slice(className.lastIndexOf("\\") + 1), methodName };
+  }
+
+  // In a sentence, a dot separates only when it joins two words ("Shopping
+  // Cart.adds items"), not inside a number or at the end of a phrase
+  const dot = /\s/.test(base) ? base.search(/(?<=[^\s\d.]{2})\.(?=[^\s\d.]{2})/) : base.lastIndexOf(".");
+  if (dot <= 0) return { className: name, methodName: name };
+  const { className, methodName } = split(dot, 1);
+  return { className: className.slice(className.lastIndexOf(".") + 1), methodName };
+}
+
+/** Group of a test: its class, suite, package, or file. */
+export function extractClassName(testName: string): string {
+  return splitTestName(testName).className;
 }
 
 /**
@@ -209,10 +271,10 @@ export function groupDiffByClass(
 
   const addAll = (list: string[], category: keyof Omit<typeof groups[string], "methods">) => {
     for (const fqn of list) {
-      const cls = extractClassName(fqn);
-      const g = ensure(cls);
+      const { className, methodName } = splitTestName(fqn);
+      const g = ensure(className);
       g[category]++;
-      g.methods.push(extractMethodName(fqn));
+      g.methods.push(methodName);
     }
   };
 

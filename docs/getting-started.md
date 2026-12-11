@@ -191,6 +191,9 @@ with whatever you have — a half-answer is fine, including where you gave up.
   The new token is saved only to Claude Code, Claude Desktop, and `.env`
   files; in Codex and other clients, also update it in the client's own
   configuration, or the old token comes back in the next session.
+- **Which version is running?** Ask your AI client to *"use the teamcity-qa-mcp
+  get_server_info tool"*. In a terminal, `npx -y teamcity-qa-mcp --version`
+  shows the version that `npx` starts.
 - **Empty build list** — check `TEAMCITY_BUILD_TYPE_ID`: it must be the ID
   (e.g. `MyProject_ApiTests`), not the display name.
 - **Log excerpt unavailable** — some TeamCity setups restrict log download;

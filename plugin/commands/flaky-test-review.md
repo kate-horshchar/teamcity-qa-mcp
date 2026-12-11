@@ -25,7 +25,7 @@ Apply the shared **qa-analysis** skill throughout this analysis.
    - Note: if `get_failed_tests` returns tests from classes with parameterized rotation (many tests with timestamps or dynamic values in names), these may appear as "new failures" but are actually rotated test IDs. Use `get_build_tests` with `classPattern` to verify the actual pass/fail status of the underlying test method, not just the parameterized ID.
 
 3. **Get history for candidates.**
-   For each candidate test (or at least the top candidates by failure count), call `get_test_history` to get its pass/fail sequence over recent builds.
+   For each candidate test (or at least the top candidates by failure count), call `get_test_history` with the `buildTypeId` of the reviewed configuration to get its pass/fail sequence over recent builds.
 
 4. **Classify each candidate.**
 

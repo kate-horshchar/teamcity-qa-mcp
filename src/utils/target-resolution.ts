@@ -108,6 +108,48 @@ export function projectLocatorPart(projectId: string): string {
 }
 
 /**
+ * A value inside a locator. Characters that have a meaning in locator
+ * syntax ("test[a, b]", "adds (1)") are passed base64-encoded; plain values
+ * stay readable.
+ */
+export function locatorValue(value: string): string {
+  return /[(),$]/.test(value)
+    ? `($base64:${Buffer.from(value, "utf-8").toString("base64url")})`
+    : value;
+}
+
+/**
+ * Locator for the occurrences of one test. Without buildTypeId, the history
+ * mixes every configuration that runs the test.
+ */
+export function testHistoryLocator(testName: string, count: number, buildTypeId?: string): string {
+  const config = buildTypeId ? `,${singleConfigLocatorPart(buildTypeId)}` : "";
+  return `test:(name:${locatorValue(testName)})${config},count:${count}`;
+}
+
+export interface BaselineQuery {
+  buildId: number;
+  buildTypeId: string;
+  /** Omit when the configuration does not track branches. */
+  branch?: { default: true } | { name: string };
+}
+
+/**
+ * Locator for the last green builds before a given build, in the same
+ * configuration and branch. count:2 because untilBuild includes the build
+ * itself when it is green.
+ */
+export function baselineLocator({ buildId, buildTypeId, branch }: BaselineQuery): string {
+  let locator =
+    `${singleConfigLocatorPart(buildTypeId)},status:SUCCESS,state:finished,personal:false` +
+    `,defaultFilter:false,untilBuild:(id:${buildId}),count:2`;
+  if (branch) {
+    locator += "default" in branch ? ",branch:(default:true)" : `,branch:(name:${locatorValue(branch.name)})`;
+  }
+  return locator;
+}
+
+/**
  * Full builds locator: target part + count/filter dimensions.
  * The dimension order matches the pre-existing single-config behavior
  * (`buildType:X,count:N,defaultFilter:false[,status:S]`) so the default

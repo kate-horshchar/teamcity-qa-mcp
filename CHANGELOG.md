@@ -5,6 +5,48 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] — 2026-12-11
+
+### Added
+- Root-cause clustering for more languages: Python (pytest, unittest),
+  JavaScript (Playwright, Jest), Go, Rust, Ruby, PHP, C++, and Swift.
+  Previously only Java, .NET, and Jest failures were grouped reliably.
+- `get_server_info`: the version of this server, the state of the TeamCity
+  connection, and whether the default build configuration exists. `npx teamcity-qa-mcp --version` prints the version in a terminal.
+- `get_test_history`: optional `buildTypeId`, and the configuration, branch,
+  and agent of each run — so one test's results in different environments no
+  longer look like flakiness.
+- `get_failed_tests`: `offset` and `limit`, plus `totalFailedTests` and
+  `hasMore` in the response.
+- Tool annotations: MCP clients can see which tools are read-only.
+
+### Changed
+- `get_failed_build_analysis_context` compares with the last green build of the
+  **same configuration and branch, before the analyzed build**. If the branch
+  has no green build, it uses the default branch and says so (`baselineRule`);
+  if there is nothing to compare with, it explains why (`noComparisonReason`).
+- Clusters ignore some values that change between runs: long record IDs, UUIDs,
+  timestamps, memory addresses, and line numbers. Values inside comparisons
+  (`expected X but was Y`) always count.
+- Cross-config clusters of generic types (`AssertionError`,
+  `NullPointerException`, `TimeoutError`, …) also need the same message, so
+  unrelated failures are less often reported as one cause. `matchedBy` tells what matched.
+- Responses stay compact for builds with thousands of failures: at most 25
+  clusters with 20 test names each (`omittedClusters` and `omittedTestNames`
+  count the rest), and at most 50 `newFailures` per configuration.
+- `find_failure_across_builds` also finds wrapped exceptions (`Caused by`).
+- `compare_builds` with `group_by_class` and `classPattern` filters understand
+  Go, Rust, PHP, and JavaScript test names.
+
+### Fixed
+- The baseline came from the default configuration and could be newer than the
+  failed build, which produced wrong "new failures".
+- Only the first 100 failed tests of a build were analyzed, without a warning.
+- `get_test_history` failed for test names with parentheses or commas.
+
+### Removed
+- `TEAMCITY_SIMILAR_FAILURES_LIMIT`, which had no effect.
+
 ## [1.4.1] — 2026-12-10
 
 ### Changed
@@ -147,6 +189,7 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   build comparison, and aggregated analysis contexts; Claude Desktop setup
   script and live smoke test.
 
+[1.5.0]: https://github.com/kate-horshchar/teamcity-qa-mcp/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/kate-horshchar/teamcity-qa-mcp/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/kate-horshchar/teamcity-qa-mcp/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/kate-horshchar/teamcity-qa-mcp/compare/v1.3.0...v1.3.1

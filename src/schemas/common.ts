@@ -8,7 +8,6 @@ export interface McpConfig {
   buildTypeId: string;
   defaultLookbackBuilds: number;
   logTailLines: number;
-  similarFailuresLimit: number;
 }
 
 export function loadConfig(): McpConfig {
@@ -26,7 +25,6 @@ export function loadConfig(): McpConfig {
     buildTypeId,
     defaultLookbackBuilds: parseInt(process.env.TEAMCITY_DEFAULT_LOOKBACK_BUILDS || "20", 10),
     logTailLines: parseInt(process.env.TEAMCITY_LOG_TAIL_LINES || "200", 10),
-    similarFailuresLimit: parseInt(process.env.TEAMCITY_SIMILAR_FAILURES_LIMIT || "10", 10),
   };
 }
 
@@ -39,6 +37,22 @@ export const BuildIdInput = z.object({
 export const OptionalLimitInput = z.object({
   limit: z.number().optional().describe("Maximum number of results to return"),
 });
+
+// ── Tool annotations ────────────────────────────────────────────────
+// Hints for MCP clients, e.g. to skip confirmation for read-only tools.
+
+export const READ_ONLY = { readOnlyHint: true, openWorldHint: true };
+
+/**
+ * Tools that change this server's own local settings, never TeamCity.
+ * destructiveHint must be explicit: MCP clients assume true when it is missing.
+ */
+export const WRITES_LOCAL_CONFIG = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
 
 // ── Generic response wrappers ───────────────────────────────────────
 

@@ -9,7 +9,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { TeamCityClient } from "../client.js";
 import type { McpConfig } from "../schemas/common.js";
-import { success, failure, errorMessage } from "../schemas/common.js";
+import { success, failure, errorMessage, READ_ONLY } from "../schemas/common.js";
 import { normalizeBuildCard, normalizeBuildTypeCard, normalizeFailedTest } from "../utils/normalization.js";
 import { clusterByRootCause } from "../utils/matching.js";
 import {
@@ -31,6 +31,7 @@ import {
 const DEFAULT_SINCE_HOURS = 24;
 const DEFAULT_MAX_BUILDS_PER_CONFIG = 10;
 const TOP_CLUSTERS_PER_CONFIG = 5;
+const MAX_NEW_FAILURES_PER_CONFIG = 50;
 
 export function registerMultiConfigTools(
   server: McpServer,
@@ -51,6 +52,7 @@ export function registerMultiConfigTools(
     "list_project_build_configs",
     "List all build configurations of a TeamCity project, including nested subprojects by default. Use this to discover what a project contains before analyzing it, or to pick configuration IDs for other tools.",
     ListProjectConfigsInput.shape,
+    READ_ONLY,
     async ({ projectId, includeSubprojects }) => {
       try {
         if (!projectId.trim()) {
@@ -115,6 +117,7 @@ export function registerMultiConfigTools(
     "get_multi_config_failure_summary",
     "Aggregate failure summary across build configurations: a single config, a list, or a whole project including nested subprojects (provide at most one of buildTypeId, buildTypeIds, projectId; none = the configured default). Returns one overall summary (build/failure counts plus cross-config root-cause clusters — the same cause hitting several configs suggests infrastructure) and a per-config breakdown. Failure details reflect the most recent failed build of each configuration within the window. Errors for one configuration do not fail the rest.",
     MultiConfigSummaryInput.shape,
+    READ_ONLY,
     async ({ buildTypeId, buildTypeIds, projectId, sinceHours, maxBuildsPerConfig, newFailuresOnly }) => {
       try {
         const targetError = validateTarget({ buildTypeId, buildTypeIds, projectId });
@@ -224,11 +227,15 @@ async function analyzeConfig(
       const previous = builds.slice(failedIdx + 1).find((b) => b.state === "finished");
       if (previous) {
         const previousFailed = (await client.getFailedTests(previous.buildId)).map(normalizeFailedTest);
-        base.newFailures = diffFailedTestNames(
+        const newFailures = diffFailedTestNames(
           failedTests.map((t) => t.testName),
           previousFailed.map((t) => t.testName),
         );
-        const newNames = new Set(base.newFailures);
+        base.newFailures = newFailures.slice(0, MAX_NEW_FAILURES_PER_CONFIG);
+        if (newFailures.length > base.newFailures.length) {
+          base.omittedNewFailures = newFailures.length - base.newFailures.length;
+        }
+        const newNames = new Set(newFailures);
         clusterInput = failedTests.filter((t) => newNames.has(t.testName));
       }
       // No earlier build in the window → baseline unknown, keep full clusters

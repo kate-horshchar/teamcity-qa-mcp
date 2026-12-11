@@ -14,7 +14,7 @@ and can be audited by reading the tool responses.
 |---|---|---|
 | Failure clusters (one error, many tests) | `cluster_build_failures`, `get_failed_build_analysis_context` | one shared root cause rather than N independent bugs |
 | Commits in the failing build, changed files vs failing test areas | `get_build_changes`, `get_failed_build_analysis_context` | **code change** |
-| Diff against the previous green build (new vs persistent failures) | `compare_builds`, `get_failed_build_analysis_context` | **code change** (new failures follow changes) |
+| Diff against the previous green build of the same configuration and branch (new vs persistent failures) | `compare_builds`, `get_failed_build_analysis_context` | **code change** (new failures follow changes) |
 | Pass/fail alternation of one test over time, with no related changes | `get_test_history` | **flaky test** |
 | Same error signature across past builds (firstSeen/lastSeen) | `find_failure_across_builds` | recurring issue vs fresh regression |
 | Error signatures: timeout, connection refused, 5xx, OOM | failure details from any tool | **infrastructure** |

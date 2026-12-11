@@ -5,7 +5,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { TeamCityClient } from "../client.js";
-import { success, failure, errorMessage, BuildIdInput } from "../schemas/common.js";
+import { success, failure, errorMessage, BuildIdInput, READ_ONLY } from "../schemas/common.js";
 import { normalizeBuildCard, normalizeBuildDetail, normalizeTestOccurrence } from "../utils/normalization.js";
 import { extractClassName } from "../utils/test-diff.js";
 import {
@@ -42,6 +42,7 @@ export function registerBuildDiscoveryTools(server: McpServer, client: TeamCityC
     "list_recent_builds",
     "List recent builds. By default uses the configured build configuration; optionally target another configuration (buildTypeId), several (buildTypeIds), or a whole project including nested subprojects (projectId) — provide at most one. Optionally filter by status (SUCCESS, FAILURE, ERROR). Returns compact build cards with status, state, dates, branch, and buildTypeId.",
     ListBuildsInput.shape,
+    READ_ONLY,
     async ({ limit, status, buildTypeId, buildTypeIds, projectId }) => {
       try {
         const targetError = validateTarget({ buildTypeId, buildTypeIds, projectId });
@@ -91,6 +92,7 @@ export function registerBuildDiscoveryTools(server: McpServer, client: TeamCityC
     "get_build_by_id",
     "Get detailed information for a specific build by its ID. Returns build details including trigger info, agent, and revisions.",
     BuildIdInput.shape,
+    READ_ONLY,
     async ({ buildId }) => {
       try {
         const raw = await client.getBuild(buildId);
@@ -131,6 +133,7 @@ export function registerBuildDiscoveryTools(server: McpServer, client: TeamCityC
     "get_build_tests",
     "Get tests for a build — passed, failed, and ignored. Supports filtering by status, test name regex, and class name regex. Unlike get_failed_tests, works for any build including green ones.",
     GetBuildTestsInput.shape,
+    READ_ONLY,
     async ({ buildId, status, namePattern, classPattern, offset, limit }) => {
       try {
         const effectiveLimit = Math.min(limit ?? 100, 500);

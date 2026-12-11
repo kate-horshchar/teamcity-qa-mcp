@@ -25,7 +25,7 @@ Apply the shared **qa-analysis** skill for all analysis decisions and the
    parameters (`buildTypeId`, `buildTypeIds`, or `projectId` — at most one;
    none for the default) and `sinceHours` set to the lookback window.
    This one call returns the overall summary, per-configuration breakdown,
-   builds in the window, failure clusters, and cross-config clusters.
+   build counts for the window, failure clusters, and cross-config clusters.
 
 2. **Handle the empty window.**
    If no builds fall within the window, produce the minimal report described

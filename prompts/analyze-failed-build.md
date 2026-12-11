@@ -29,13 +29,13 @@ Apply the shared **qa-analysis** skill throughout this analysis.
 ## Analysis steps
 
 1. **Start with the all-in-one context tool.**
-   Call `get_failed_build_analysis_context` for the target build. This returns build info, problems, failed tests, log tail, changes, and limited test history in one call.
+   Call `get_failed_build_analysis_context` for the target build. This returns build info, problems, clustered failures, a log excerpt, changes, and a comparison with the previous green build in one call.
 
 2. **Assess whether you need to drill deeper.**
    Only make additional calls if the all-in-one context is insufficient:
    - If failure clusters are unclear, call `cluster_build_failures`.
    - If a specific test failure needs more detail (e.g., full stack trace), call `get_test_failure_details` for that test.
-   - If you need to determine whether a failure is new or recurring and the included history is not enough, call `get_test_history` for the specific test.
+   - If you need to determine whether a failure is new or recurring and the included comparison is not enough, call `get_test_history` for the specific test.
    - If the log excerpt is too short to understand a build-level problem, call `get_build_log_excerpt` with a targeted `pattern` (e.g., the exception class name or error keyword from the failure cluster) to search the full log, instead of relying only on the tail excerpt.
    Do not call tools speculatively. Only drill down when the initial context leaves a clear gap.
 
@@ -137,6 +137,8 @@ Shared analysis logic for all TeamCity QA commands. Apply these rules whenever p
 
 - A test is flaky only if it has both passed and failed within the review window.
 - A test that only fails is broken, not flaky. Do not confuse the two.
+- Evaluate alternation within one build configuration and branch. A test that always passes in one configuration and always fails in another is an environment difference, not flakiness. Pass `buildTypeId` to `get_test_history`.
+- Failures concentrated on one agent (`agentName` in the history) point to the environment.
 - Pass/fail alternation with no code changes between builds is the strongest flaky signal.
 - Use graduated language: "likely flaky", "possibly unstable", "insufficient evidence."
 - Never say "definitely flaky" unless the data is overwhelming.

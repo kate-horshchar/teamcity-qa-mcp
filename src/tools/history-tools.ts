@@ -6,9 +6,9 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { TeamCityClient } from "../client.js";
 import type { McpConfig } from "../schemas/common.js";
-import { success, failure, errorMessage, BuildIdInput } from "../schemas/common.js";
+import { success, failure, errorMessage, BuildIdInput, READ_ONLY } from "../schemas/common.js";
 import { normalizeTestHistoryEntry, normalizeFailedTest, normalizeBuildCard } from "../utils/normalization.js";
-import { clusterByRootCause, matchesFailurePattern } from "../utils/matching.js";
+import { clusterByRootCause, limitClusters, matchesFailurePattern } from "../utils/matching.js";
 import {
   validateTarget,
   singleConfigLocatorPart,
@@ -26,15 +26,20 @@ export function registerHistoryTools(
   const TestHistoryInput = z.object({
     testName: z.string().describe("Fully-qualified test name"),
     limit: z.number().optional().describe("Max history entries to return"),
+    buildTypeId: z
+      .string()
+      .optional()
+      .describe("Only runs in this build configuration. Recommended for flaky analysis: the same test may run in several configurations (browsers, environments), and their results should not be mixed."),
   });
 
   server.tool(
     "get_test_history",
-    "Get recent execution history for a specific test. Returns build IDs, dates, statuses, and durations. Useful for detecting flaky patterns.",
+    "Get recent execution history for a specific test. Returns build IDs, dates, statuses, durations, and where each run happened (configuration, branch, agent). Useful for detecting flaky patterns. Without buildTypeId, covers every configuration that runs the test.",
     TestHistoryInput.shape,
-    async ({ testName, limit }) => {
+    READ_ONLY,
+    async ({ testName, limit, buildTypeId }) => {
       try {
-        const raw = await client.getTestHistory(testName, limit);
+        const raw = await client.getTestHistory(testName, limit, buildTypeId);
         const history = raw.map(normalizeTestHistoryEntry);
         return {
           content: [{ type: "text" as const, text: JSON.stringify(success(history), null, 2) }],
@@ -54,6 +59,7 @@ export function registerHistoryTools(
     "cluster_build_failures",
     "Group all failed tests in a build by root cause. Instead of listing 43 failures individually, returns clusters like '1 root cause: AuthException 503, affects 43 tests'. Sorted by cluster size descending.",
     BuildIdInput.shape,
+    READ_ONLY,
     async ({ buildId }) => {
       try {
         const raw = await client.getFailedTests(buildId);
@@ -63,6 +69,8 @@ export function registerHistoryTools(
           tests.map((t) => ({ testName: t.testName, details: t.details ?? "" })),
         );
 
+        const { shown, omitted } = limitClusters(clusters);
+
         return {
           content: [{
             type: "text" as const,
@@ -70,7 +78,8 @@ export function registerHistoryTools(
               buildId,
               totalFailures: tests.length,
               clusterCount: clusters.length,
-              clusters,
+              clusters: shown,
+              ...omitted,
             }), null, 2),
           }],
         };
@@ -107,6 +116,7 @@ export function registerHistoryTools(
     "find_failure_across_builds",
     "Search for a specific failure pattern across recent builds. Answers 'is this a new problem or recurring?' by checking if the same exception or error message appeared in previous builds. By default searches the configured build configuration; optionally target another configuration, a list, or a whole project (provide at most one of buildTypeId, buildTypeIds, projectId) — the same pattern hitting several configurations is a strong infrastructure signal. Returns a per-build breakdown.",
     FailureAcrossBuildsInput.shape,
+    READ_ONLY,
     async ({ exceptionType, messageFragment, buildLimit, buildTypeId, buildTypeIds, projectId }) => {
       try {
         if (!exceptionType && !messageFragment) {

@@ -31,7 +31,7 @@ Apply the shared **qa-analysis** skill throughout this analysis.
    - Note: if `get_failed_tests` returns tests from classes with parameterized rotation (many tests with timestamps or dynamic values in names), these may appear as "new failures" but are actually rotated test IDs. Use `get_build_tests` with `classPattern` to verify the actual pass/fail status of the underlying test method, not just the parameterized ID.
 
 3. **Get history for candidates.**
-   For each candidate test (or at least the top candidates by failure count), call `get_test_history` to get its pass/fail sequence over recent builds.
+   For each candidate test (or at least the top candidates by failure count), call `get_test_history` with the `buildTypeId` of the reviewed configuration to get its pass/fail sequence over recent builds.
 
 4. **Classify each candidate.**
 
@@ -142,6 +142,8 @@ Shared analysis logic for all TeamCity QA commands. Apply these rules whenever p
 
 - A test is flaky only if it has both passed and failed within the review window.
 - A test that only fails is broken, not flaky. Do not confuse the two.
+- Evaluate alternation within one build configuration and branch. A test that always passes in one configuration and always fails in another is an environment difference, not flakiness. Pass `buildTypeId` to `get_test_history`.
+- Failures concentrated on one agent (`agentName` in the history) point to the environment.
 - Pass/fail alternation with no code changes between builds is the strongest flaky signal.
 - Use graduated language: "likely flaky", "possibly unstable", "insufficient evidence."
 - Never say "definitely flaky" unless the data is overwhelming.

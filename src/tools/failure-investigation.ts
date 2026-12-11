@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { TeamCityClient } from "../client.js";
 import type { McpConfig } from "../schemas/common.js";
-import { success, failure, errorMessage, BuildIdInput } from "../schemas/common.js";
+import { success, failure, errorMessage, BuildIdInput, READ_ONLY } from "../schemas/common.js";
 import {
   normalizeBuildProblem,
   normalizeFailedTest,
@@ -25,6 +25,7 @@ export function registerFailureInvestigationTools(
     "get_build_problems",
     "Get structured build problems for a build. Returns problem type, identity, and details.",
     BuildIdInput.shape,
+    READ_ONLY,
     async ({ buildId }) => {
       try {
         const raw = await client.getBuildProblems(buildId);
@@ -41,18 +42,33 @@ export function registerFailureInvestigationTools(
     },
   );
 
+  const FailedTestsInput = BuildIdInput.extend({
+    offset: z.number().int().min(0).optional().describe("Skip first N failed tests (default: 0)"),
+    limit: z.number().int().min(1).optional().describe("Maximum failed tests to return (default: 100)"),
+  });
+
   // ── get_failed_tests ──────────────────────────────────────────
 
   server.tool(
     "get_failed_tests",
-    "Get failed test occurrences for a build. Returns test names, statuses, durations, and short failure details.",
-    BuildIdInput.shape,
-    async ({ buildId }) => {
+    "Get failed test occurrences for a build. Returns test names, statuses, durations, and short failure details. Returns the first 100 by default; totalFailedTests tells how many there are.",
+    FailedTestsInput.shape,
+    READ_ONLY,
+    async ({ buildId, offset, limit }) => {
       try {
-        const raw = await client.getFailedTests(buildId);
+        const start = offset ?? 0;
+        const [raw, totalFailedTests] = await Promise.all([
+          client.getFailedTestsPage(buildId, start, limit ?? 100),
+          client.getFailedTestCount(buildId),
+        ]);
         const tests = raw.map(normalizeFailedTest);
+        const result = {
+          ...success(tests),
+          totalFailedTests,
+          hasMore: start + tests.length < totalFailedTests,
+        };
         return {
-          content: [{ type: "text" as const, text: JSON.stringify(success(tests), null, 2) }],
+          content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
         };
       } catch (err) {
         return {
@@ -77,6 +93,7 @@ export function registerFailureInvestigationTools(
     "get_test_failure_details",
     "Get detailed failure info for one test occurrence: failure message, stack trace, expected/actual values.",
     TestOccurrenceInput.shape,
+    READ_ONLY,
     async ({ testOccurrenceId }) => {
       try {
         const raw = await client.getTestOccurrence(testOccurrenceId);
@@ -115,6 +132,7 @@ export function registerFailureInvestigationTools(
     "get_build_log_excerpt",
     "Get a compact, relevant excerpt from a build log. By default, extracts tail lines and error pattern windows. Optionally, provide a `pattern` to search the entire log with regex (like grep -C). Falls back gracefully if log retrieval is unavailable.",
     BuildLogExcerptInput.shape,
+    READ_ONLY,
     async ({ buildId, pattern, context: contextLines, maxMatches }) => {
       try {
         const rawLog = await client.downloadBuildLog(buildId);

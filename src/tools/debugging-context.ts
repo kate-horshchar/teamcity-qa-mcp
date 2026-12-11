@@ -4,7 +4,7 @@
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { TeamCityClient } from "../client.js";
-import { success, failure, errorMessage, BuildIdInput } from "../schemas/common.js";
+import { success, failure, errorMessage, BuildIdInput, READ_ONLY } from "../schemas/common.js";
 import { normalizeChange } from "../utils/normalization.js";
 
 export function registerDebuggingContextTools(
@@ -17,6 +17,7 @@ export function registerDebuggingContextTools(
     "get_build_changes",
     "Get recent changes/commits associated with a build. Returns revision, author, comment, and changed files.",
     BuildIdInput.shape,
+    READ_ONLY,
     async ({ buildId }) => {
       try {
         const raw = await client.getBuildChanges(buildId);

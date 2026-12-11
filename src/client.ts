@@ -4,7 +4,7 @@
 // Uses Bearer token auth. All methods are read-only.
 
 import type { McpConfig } from "./schemas/common.js";
-import { buildsLocator } from "./utils/target-resolution.js";
+import { baselineLocator, buildsLocator, testHistoryLocator } from "./utils/target-resolution.js";
 
 const REQUEST_TIMEOUT_MS = 30_000;
 
@@ -152,8 +152,43 @@ export class TeamCityClient {
    */
   async getBuild(buildId: number): Promise<unknown> {
     return this.fetchJson(
-      `/app/rest/builds/id:${buildId}?fields=id,number,status,state,branchName,startDate,finishDate,queuedDate,statusText,webUrl,buildTypeId,buildType(id),triggered(type,user(username),date),agent(id,name),revisions(revision(version,vcs-branch-name))`,
+      `/app/rest/builds/id:${buildId}?fields=id,number,status,state,branchName,defaultBranch,startDate,finishDate,queuedDate,statusText,webUrl,buildTypeId,buildType(id),triggered(type,user(username),date),agent(id,name),revisions(revision(version,vcs-branch-name))`,
     );
+  }
+
+  /**
+   * Last green build before the given one, for comparison: same
+   * configuration and branch, falling back to the default branch when the
+   * branch has never been green. Never returns an unrelated build.
+   */
+  async findBaselineBuild(rawBuild: any): Promise<BaselineResult> {
+    const buildId: number = rawBuild.id;
+    const buildTypeId: string | undefined = rawBuild.buildTypeId ?? rawBuild.buildType?.id;
+    if (!buildTypeId) return { build: null, reason: "The build has no build configuration" };
+
+    const lookup = async (branch?: { default: true } | { name: string }) => {
+      const locator = baselineLocator({ buildId, buildTypeId, branch });
+      const data = await this.fetchJson<{ build?: Array<{ id: number; number?: string }> }>(
+        `/app/rest/builds?locator=${encodeURIComponent(locator)}&fields=${BUILD_LIST_FIELDS}`,
+      );
+      return (data.build ?? []).find((b) => b.id !== buildId) ?? null;
+    };
+
+    if (!rawBuild.branchName || rawBuild.defaultBranch) {
+      const build = await lookup(rawBuild.defaultBranch ? { default: true } : undefined);
+      return build
+        ? { build, rule: "last green build of the same configuration before this build" }
+        : { build: null, reason: "No earlier green build of this configuration" };
+    }
+
+    const sameBranch = await lookup({ name: rawBuild.branchName });
+    if (sameBranch) {
+      return { build: sameBranch, rule: "last green build of the same configuration and branch before this build" };
+    }
+    const defaultBranch = await lookup({ default: true });
+    return defaultBranch
+      ? { build: defaultBranch, rule: `last green build on the default branch — branch '${rawBuild.branchName}' has no earlier green build` }
+      : { build: null, reason: "No earlier green build of this configuration on this branch or the default branch" };
   }
 
   // ── Build problems ──────────────────────────────────────────────
@@ -173,11 +208,23 @@ export class TeamCityClient {
   // ── Test occurrences ────────────────────────────────────────────
 
   /**
-   * Get failed tests for a build.
+   * Get all failed tests for a build, page by page.
    * TC API: GET /app/rest/testOccurrences?locator=build:(id:{buildId}),status:FAILURE
    */
   async getFailedTests(buildId: number): Promise<unknown[]> {
-    const locator = `build:(id:${buildId}),status:FAILURE,count:100`;
+    const pageSize = 200; // smaller than in getAllTests: these pages carry stack traces
+    const allTests: unknown[] = [];
+
+    while (true) {
+      const page = await this.getFailedTestsPage(buildId, allTests.length, pageSize);
+      allTests.push(...page);
+      if (page.length < pageSize) return allTests;
+    }
+  }
+
+  /** One page of failed tests. */
+  async getFailedTestsPage(buildId: number, start: number, count: number): Promise<unknown[]> {
+    const locator = `build:(id:${buildId}),status:FAILURE,start:${start},count:${count}`;
     const data = await this.fetchJson<{ testOccurrence?: unknown[] }>(
       `/app/rest/testOccurrences?locator=${encodeURIComponent(locator)}&fields=testOccurrence(id,name,status,duration,details,currentlyMuted,currentlyInvestigated)`,
     );
@@ -199,14 +246,15 @@ export class TeamCityClient {
   }
 
   /**
-   * Get recent history for a specific test (by test name).
+   * Get recent history for a specific test (by test name), optionally in
+   * one build configuration.
    * TC API: GET /app/rest/testOccurrences?locator=test:(name:{testName}),count:{limit}
    */
-  async getTestHistory(testName: string, limit?: number): Promise<unknown[]> {
+  async getTestHistory(testName: string, limit?: number, buildTypeId?: string): Promise<unknown[]> {
     const count = limit ?? this.config.defaultLookbackBuilds;
-    const locator = `test:(name:${testName}),count:${count}`;
+    const locator = testHistoryLocator(testName, count, buildTypeId);
     const data = await this.fetchJson<{ testOccurrence?: unknown[] }>(
-      `/app/rest/testOccurrences?locator=${encodeURIComponent(locator)}&fields=testOccurrence(id,name,status,duration,build(id,number,finishDate,startDate))`,
+      `/app/rest/testOccurrences?locator=${encodeURIComponent(locator)}&fields=testOccurrence(id,name,status,duration,build(id,number,finishDate,startDate,buildTypeId,branchName,agent(name)))`,
     );
     return data.testOccurrence ?? [];
   }
@@ -276,11 +324,31 @@ export class TeamCityClient {
     this.config.teamcityToken = newToken;
   }
 
+  // ── Server ──────────────────────────────────────────────────────
+
+  /** TeamCity server version, e.g. "2026.1.4 (build 222865)". */
+  async getServerVersion(): Promise<string> {
+    const data = await this.fetchJson<{ version?: string }>("/app/rest/server?fields=version");
+    return data.version ?? "unknown";
+  }
+
+  /** Whether a build configuration exists and is visible to the token. */
+  async buildTypeExists(buildTypeId: string): Promise<boolean> {
+    try {
+      await this.fetchJson(`/app/rest/buildTypes/id:${encodeURIComponent(buildTypeId)}?fields=id`);
+      return true;
+    } catch (err) {
+      if (err instanceof TeamCityApiError && (err.statusCode === 404 || err.statusCode === 403)) return false;
+      throw err;
+    }
+  }
+
   // ── Convenience ─────────────────────────────────────────────────
 
   /** Count of failed tests for a build (lightweight). */
   async getFailedTestCount(buildId: number): Promise<number> {
-    const locator = `build:(id:${buildId}),status:FAILURE`;
+    // Explicit count: otherwise TeamCity counts one page only
+    const locator = `build:(id:${buildId}),status:FAILURE,count:100000`;
     const data = await this.fetchJson<{ count?: number }>(
       `/app/rest/testOccurrences?locator=${encodeURIComponent(locator)}&fields=count`,
     );
@@ -297,6 +365,12 @@ export class TeamCityClient {
   }
 
 }
+
+// ── Types ─────────────────────────────────────────────────────────
+
+export type BaselineResult =
+  | { build: { id: number; number?: string }; rule: string }
+  | { build: null; reason: string };
 
 // ── Error class ───────────────────────────────────────────────────
 

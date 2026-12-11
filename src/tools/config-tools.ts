@@ -1,6 +1,6 @@
 // ── Config Tools ────────────────────────────────────────────────────
 //
-// Tools: set_build_type_id, set_auth_token
+// Tools: get_server_info, set_build_type_id, set_auth_token
 //
 // Runtime configuration management. These tools mutate shared state
 // so that subsequent tool calls use the updated values.
@@ -9,7 +9,8 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { TeamCityClient } from "../client.js";
 import type { McpConfig } from "../schemas/common.js";
-import { success, failure, errorMessage } from "../schemas/common.js";
+import { success, failure, errorMessage, READ_ONLY, WRITES_LOCAL_CONFIG } from "../schemas/common.js";
+import { SERVER_NAME, SERVER_VERSION } from "../utils/version.js";
 import { persistEnvVar } from "../utils/config-persistence.js";
 
 export function registerConfigTools(
@@ -17,6 +18,40 @@ export function registerConfigTools(
   client: TeamCityClient,
   config: McpConfig,
 ): void {
+  // ── get_server_info ───────────────────────────────────────────
+
+  server.tool(
+    "get_server_info",
+    "Get the version of this MCP server, the TeamCity server it talks to, whether the connection works, and whether the default build configuration exists. Use to check which version is running or to diagnose a connection.",
+    {},
+    READ_ONLY,
+    async () => {
+      let teamcity:
+        | { connected: true; version: string; defaultBuildTypeFound: boolean }
+        | { connected: false; error: string };
+      try {
+        const [version, defaultBuildTypeFound] = await Promise.all([
+          client.getServerVersion(),
+          client.buildTypeExists(config.buildTypeId),
+        ]);
+        teamcity = { connected: true, version, defaultBuildTypeFound };
+      } catch (err) {
+        teamcity = { connected: false, error: errorMessage(err) };
+      }
+      return {
+        content: [{
+          type: "text" as const,
+          text: JSON.stringify(success({
+            name: SERVER_NAME,
+            version: SERVER_VERSION,
+            teamcity: { url: config.teamcityUrl, ...teamcity },
+            defaultBuildTypeId: config.buildTypeId,
+          }), null, 2),
+        }],
+      };
+    },
+  );
+
   // ── set_build_type_id ──────────────────────────────────────────
 
   const SetBuildTypeIdInput = z.object({
@@ -25,8 +60,9 @@ export function registerConfigTools(
 
   server.tool(
     "set_build_type_id",
-    "Change the active TeamCity build configuration at runtime. Affects all subsequent tool calls. Use when you need to switch between build configurations without restarting.",
+    "Change the active TeamCity build configuration at runtime. Affects all subsequent tool calls. Use when you need to switch between build configurations without restarting. Changes only this MCP server's local settings, nothing in TeamCity.",
     SetBuildTypeIdInput.shape,
+    WRITES_LOCAL_CONFIG,
     async ({ buildTypeId }) => {
       try {
         if (!buildTypeId.trim()) {
@@ -72,8 +108,9 @@ export function registerConfigTools(
 
   server.tool(
     "set_auth_token",
-    "Update the TeamCity authentication token at runtime. Use when the current token has expired. The token value is not echoed in the response for security.",
+    "Update the TeamCity authentication token at runtime. Use when the current token has expired. The token value is not echoed in the response for security. Changes only this MCP server's local settings, nothing in TeamCity.",
     SetAuthTokenInput.shape,
+    WRITES_LOCAL_CONFIG,
     async ({ token }) => {
       try {
         if (!token.trim()) {

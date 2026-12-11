@@ -1,0 +1,288 @@
+{
+ "pytest": [
+  {
+   "name": "test_cart.test_a",
+   "details": "test_cart.py:5 (test_a)\ndef test_a():\n        url = \"/a\"\n>       client_get(url)\n\ntest_cart.py:8: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nurl = '/a'\n\n>   def client_get(url): raise ConnectionError(\"connection refused\")\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   ConnectionError: connection refused\n\ntest_cart.py:3: ConnectionError"
+  },
+  {
+   "name": "test_cart.test_b",
+   "details": "test_cart.py:8 (test_b)\ndef test_b():\n        x = 1\n        y = 2\n>       client_get(\"/b\")\n\ntest_cart.py:12: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nurl = '/b'\n\n>   def client_get(url): raise ConnectionError(\"connection refused\")\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   ConnectionError: connection refused\n\ntest_cart.py:3: ConnectionError"
+  },
+  {
+   "name": "test_cart.test_assert_a",
+   "details": "test_cart.py:12 (test_assert_a)\n503 != 200\n\ndef test_assert_a():\n>       assert status() == 200\nE       assert 503 == 200\nE        +  where 503 = status()\n\ntest_cart.py:14: AssertionError"
+  },
+  {
+   "name": "test_cart.test_assert_b",
+   "details": "test_cart.py:14 (test_assert_b)\n503 != 200\n\ndef test_assert_b():\n        z = 1\n>       assert status() == 200\nE       assert 503 == 200\nE        +  where 503 = status()\n\ntest_cart.py:17: AssertionError"
+  },
+  {
+   "name": "test_cart.test_assert_other",
+   "details": "test_cart.py:17 (test_assert_other)\n503 != 404\n\ndef test_assert_other():\n>       assert status() == 404\nE       assert 503 == 404\nE        +  where 503 = status()\n\ntest_cart.py:19: AssertionError"
+  },
+  {
+   "name": "test_cart.test_msg_a",
+   "details": "test_cart.py:19 (test_msg_a)\n503 != 200\n\ndef test_msg_a():\n>       assert status() == 200, \"checkout failed\"\nE       AssertionError: checkout failed\nE       assert 503 == 200\nE        +  where 503 = status()\n\ntest_cart.py:21: AssertionError"
+  },
+  {
+   "name": "test_cart.test_msg_b",
+   "details": "test_cart.py:21 (test_msg_b)\n503 != 200\n\ndef test_msg_b():\n        q = 2\n>       assert status() == 200, \"checkout failed\"\nE       AssertionError: checkout failed\nE       assert 503 == 200\nE        +  where 503 = status()\n\ntest_cart.py:24: AssertionError"
+  },
+  {
+   "name": "test_cart.test_fix_a",
+   "details": "test setup failed\n@pytest.fixture\n>   def price(): raise RuntimeError(\"database is down\")\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   RuntimeError: database is down\n\ntest_cart.py:5: RuntimeError"
+  },
+  {
+   "name": "test_cart.test_fix_b",
+   "details": "test setup failed\n@pytest.fixture\n>   def price(): raise RuntimeError(\"database is down\")\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   RuntimeError: database is down\n\ntest_cart.py:5: RuntimeError"
+  },
+  {
+   "name": "test_cart.test_chain_a",
+   "details": "test_cart.py:26 (test_chain_a)\ndef test_chain_a():\n>       try: client_get(\"/\")\n             ^^^^^^^^^^^^^^^\n\ntest_cart.py:28: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nurl = '/'\n\n>   def client_get(url): raise ConnectionError(\"connection refused\")\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   ConnectionError: connection refused\n\ntest_cart.py:3: ConnectionError\n\nThe above exception was the direct cause of the following exception:\n\n    def test_chain_a():\n        try: client_get(\"/\")\n>       except ConnectionError as e: raise ValueError(\"bad gateway\") from e\n                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       ValueError: bad gateway\n\ntest_cart.py:29: ValueError"
+  },
+  {
+   "name": "test_cart.test_chain_b",
+   "details": "test_cart.py:29 (test_chain_b)\ndef test_chain_b():\n        k = 3\n>       try: client_get(\"/z\")\n             ^^^^^^^^^^^^^^^^\n\ntest_cart.py:32: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nurl = '/z'\n\n>   def client_get(url): raise ConnectionError(\"connection refused\")\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   ConnectionError: connection refused\n\ntest_cart.py:3: ConnectionError\n\nThe above exception was the direct cause of the following exception:\n\n    def test_chain_b():\n        k = 3\n        try: client_get(\"/z\")\n>       except ConnectionError as e: raise ValueError(\"bad gateway\") from e\n                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       ValueError: bad gateway\n\ntest_cart.py:33: ValueError"
+  },
+  {
+   "name": "test_cart.test_param(1_5)",
+   "details": "test_cart.py:33 (test_param[1.5])\nv = 1.5\n\n    @pytest.mark.parametrize(\"v\", [1.5, 2.5])\n>   def test_param(v): assert False\n                       ^^^^^^^^^^^^\nE   assert False\n\ntest_cart.py:35: AssertionError"
+  },
+  {
+   "name": "test_cart.test_param(2_5)",
+   "details": "test_cart.py:33 (test_param[2.5])\nv = 2.5\n\n    @pytest.mark.parametrize(\"v\", [1.5, 2.5])\n>   def test_param(v): assert False\n                       ^^^^^^^^^^^^\nE   assert False\n\ntest_cart.py:35: AssertionError"
+  },
+  {
+   "name": "test_cart.CartCase.test_u1",
+   "details": "test_cart.py:37 (CartCase.test_u1)\n200 != 503\n\nself = <test_cart.CartCase testMethod=test_u1>\n\n>   def test_u1(self): self.assertEqual(503, 200)\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^\n\ntest_cart.py:38: AssertionError"
+  },
+  {
+   "name": "test_cart.CartCase.test_u2",
+   "details": "test_cart.py:38 (CartCase.test_u2)\n200 != 503\n\nself = <test_cart.CartCase testMethod=test_u2>\n\n    def test_u2(self):\n        a = 1\n>       self.assertEqual(503, 200)\n\ntest_cart.py:41: AssertionError"
+  }
+ ],
+ "jest": [
+  {
+   "name": "adds total of 9.99 USD",
+   "details": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 200\nReceived: 503\nat Object.toBe (/t/j/cart.test.js:3:49)\n    at Promise.finally.completed (/t/j/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)\n    at new Promise (<anonymous>)"
+  },
+  {
+   "name": "adds again",
+   "details": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 200\nReceived: 503\nat Object.toBe (/t/j/cart.test.js:4:47)\n    at Promise.finally.completed (/t/j/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)\n    at new Promise (<anonymous>)"
+  },
+  {
+   "name": "differs",
+   "details": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 404\nReceived: 503\nat Object.toBe (/t/j/cart.test.js:5:34)\n    at Promise.finally.completed (/t/j/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)\n    at new Promise (<anonymous>)"
+  },
+  {
+   "name": "type a",
+   "details": "TypeError: Cannot read properties of undefined (reading 'id')\nat Object.id (/t/j/cart.test.js:6:31)\n    at Promise.finally.completed (/t/j/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)\n    at new Promise (<anonymous>)"
+  },
+  {
+   "name": "type b",
+   "details": "TypeError: Cannot read properties of undefined (reading 'id')\nat Object.id (/t/j/cart.test.js:7:39)\n    at Promise.finally.completed (/t/j/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)\n    at new Promise (<anonymous>)"
+  }
+ ],
+ "playwright": [
+  {
+   "name": "cart.spec.js: Checkout: pays 9.99",
+   "details": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 200\nReceived: 503\nError: expect(received).toBe(expected) // Object.is equality\n\nExpected: 200\nReceived: 503\n    at /t/p/cart.spec.js:4:41"
+  },
+  {
+   "name": "cart.spec.js: Checkout: pays again",
+   "details": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 200\nReceived: 503\nError: expect(received).toBe(expected) // Object.is equality\n\nExpected: 200\nReceived: 503\n    at /t/p/cart.spec.js:6:16"
+  },
+  {
+   "name": "browser.spec.js: click a",
+   "details": "TimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n  - waiting for locator('#pay')\n\nTimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n  - waiting for locator('#pay')\n\n    at /t/p/browser.spec.js:2:77"
+  },
+  {
+   "name": "cart.spec.js: Checkout: differs",
+   "details": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 404\nReceived: 503\nError: expect(received).toBe(expected) // Object.is equality\n\nExpected: 404\nReceived: 503\n    at /t/p/cart.spec.js:7:39"
+  },
+  {
+   "name": "browser.spec.js: click b",
+   "details": "TimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n  - waiting for locator('#pay')\n\nTimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n  - waiting for locator('#pay')\n\n    at /t/p/browser.spec.js:5:14"
+  },
+  {
+   "name": "cart.spec.js: Checkout: poll a",
+   "details": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 200\nReceived: 503\n\nCall Log:\n- Timeout 500ms exceeded while waiting on the predicate\nError: expect(received).toBe(expected) // Object.is equality\n\nExpected: 200\nReceived: 503\n\nCall Log:\n- Timeout 500ms exceeded while waiting on the predicate\n    at /t/p/cart.spec.js:8:26"
+  },
+  {
+   "name": "cart.spec.js: Checkout: poll b",
+   "details": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 200\nReceived: 503\n\nCall Log:\n- Timeout 500ms exceeded while waiting on the predicate\nError: expect(received).toBe(expected) // Object.is equality\n\nExpected: 200\nReceived: 503\n\nCall Log:\n- Timeout 500ms exceeded while waiting on the predicate\n    at /t/p/cart.spec.js:10:4"
+  },
+  {
+   "name": "browser.spec.js: visible a",
+   "details": "Error: expect(locator).toBeVisible() failed\n\nLocator: locator('#pay')\nExpected: visible\nTimeout: 500ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" with timeout 500ms\n  - waiting for locator('#pay')\n\nError: expect(locator).toBeVisible() failed\n\nLocator: locator('#pay')\nExpected: visible\nTimeout: 500ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" with timeout 500ms\n  - waiting for locator('#pay')\n\n    at /t/p/browser.spec.js:6:69"
+  },
+  {
+   "name": "cart.spec.js: Checkout: hang a",
+   "details": "Test timeout of 400ms exceeded.\nTest timeout of 400ms exceeded."
+  },
+  {
+   "name": "browser.spec.js: visible b",
+   "details": "Error: expect(locator).toBeVisible() failed\n\nLocator: locator('#pay')\nExpected: visible\nTimeout: 500ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" with timeout 500ms\n  - waiting for locator('#pay')\n\nError: expect(locator).toBeVisible() failed\n\nLocator: locator('#pay')\nExpected: visible\nTimeout: 500ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" with timeout 500ms\n  - waiting for locator('#pay')\n\n    at /t/p/browser.spec.js:8:38"
+  },
+  {
+   "name": "cart.spec.js: Checkout: hang b",
+   "details": "Test timeout of 400ms exceeded.\nTest timeout of 400ms exceeded."
+  },
+  {
+   "name": "browser.spec.js: goto a",
+   "details": "Error: page.goto: net::ERR_UNSAFE_PORT at http://localhost:1/a\nCall log:\n  - navigating to \"http://localhost:1/a\", waiting until \"load\"\n\nError: page.goto: net::ERR_UNSAFE_PORT at http://localhost:1/a\nCall log:\n  - navigating to \"http://localhost:1/a\", waiting until \"load\"\n\n    at /t/p/browser.spec.js:9:42"
+  }
+ ],
+ "playwrightJunit": [
+  {
+   "name": "browser.spec.js: click a",
+   "details": "browser.spec.js:2:1 click a\n  browser.spec.js:2:1 › click a ────────────────────────────────────────────────────────────────────\n\n    TimeoutError: page.click: Timeout 500ms exceeded.\n    Call log:\n      - waiting for locator('#pay')\n\n\n      1 | const {test,expect}=require('@playwright/test');\n    > 2 | test('click a',async({page})=>{await page.setContent('<p>x</p>');await page.click('#pay',{timeout:500})});\n        |                                                                             ^\n      3 | test('click b',async({page})=>{\n      4 |   await page.setContent('<p>y</p>');\n      5 |   await page.click('#pay',{timeout:500})});\n        at /t/p/browser.spec.js:2:77\n\n    Error Context: test-results/browser-click-a/error-context.md"
+  },
+  {
+   "name": "browser.spec.js: click b",
+   "details": "browser.spec.js:3:1 click b\n  browser.spec.js:3:1 › click b ────────────────────────────────────────────────────────────────────\n\n    TimeoutError: page.click: Timeout 500ms exceeded.\n    Call log:\n      - waiting for locator('#pay')\n\n\n      3 | test('click b',async({page})=>{\n      4 |   await page.setContent('<p>y</p>');\n    > 5 |   await page.click('#pay',{timeout:500})});\n        |              ^\n      6 | test('visible a',async({page})=>{await expect(page.locator('#pay')).toBeVisible({timeout:500})});\n      7 | test('visible b',async({page})=>{\n      8 |   await expect(page.locator('#pay')).toBeVisible({timeout:500})});\n        at /t/p/browser.spec.js:5:14\n\n    Error Context: test-results/browser-click-b/error-context.md"
+  },
+  {
+   "name": "browser.spec.js: visible a",
+   "details": "browser.spec.js:6:1 visible a\n  browser.spec.js:6:1 › visible a ──────────────────────────────────────────────────────────────────\n\n    Error: expect(locator).toBeVisible() failed\n\n    Locator: locator('#pay')\n    Expected: visible\n    Timeout: 500ms\n    Error: element(s) not found\n\n    Call log:\n      - Expect \"toBeVisible\" with timeout 500ms\n      - waiting for locator('#pay')\n\n\n      4 |   await page.setContent('<p>y</p>');\n      5 |   await page.click('#pay',{timeout:500})});\n    > 6 | test('visible a',async({page})=>{await expect(page.locator('#pay')).toBeVisible({timeout:500})});\n        |                                                                     ^\n      7 | test('visible b',async({page})=>{\n      8 |   await expect(page.locator('#pay')).toBeVisible({timeout:500})});\n      9 | test('goto a',async({page})=>{await page.goto('http://localhost:1/a')});\n        at /t/p/browser.spec.js:6:69"
+  },
+  {
+   "name": "browser.spec.js: visible b",
+   "details": "browser.spec.js:7:1 visible b\n  browser.spec.js:7:1 › visible b ──────────────────────────────────────────────────────────────────\n\n    Error: expect(locator).toBeVisible() failed\n\n    Locator: locator('#pay')\n    Expected: visible\n    Timeout: 500ms\n    Error: element(s) not found\n\n    Call log:\n      - Expect \"toBeVisible\" with timeout 500ms\n      - waiting for locator('#pay')\n\n\n       6 | test('visible a',async({page})=>{await expect(page.locator('#pay')).toBeVisible({timeout:500})});\n       7 | test('visible b',async({page})=>{\n    >  8 |   await expect(page.locator('#pay')).toBeVisible({timeout:500})});\n         |                                      ^\n       9 | test('goto a',async({page})=>{await page.goto('http://localhost:1/a')});\n      10 |\n        at /t/p/browser.spec.js:8:38"
+  },
+  {
+   "name": "browser.spec.js: goto a",
+   "details": "browser.spec.js:9:1 goto a\n  browser.spec.js:9:1 › goto a ─────────────────────────────────────────────────────────────────────\n\n    Error: page.goto: net::ERR_UNSAFE_PORT at http://localhost:1/a\n    Call log:\n      - navigating to \"http://localhost:1/a\", waiting until \"load\"\n\n\n       7 | test('visible b',async({page})=>{\n       8 |   await expect(page.locator('#pay')).toBeVisible({timeout:500})});\n    >  9 | test('goto a',async({page})=>{await page.goto('http://localhost:1/a')});\n         |                                          ^\n      10 |\n        at /t/p/browser.spec.js:9:42"
+  },
+  {
+   "name": "cart.spec.js: Checkout › pays 9.99",
+   "details": "cart.spec.js:4:2 pays 9.99\n  cart.spec.js:4:2 › Checkout › pays 9.99 ──────────────────────────────────────────────────────────\n\n    Error: expect(received).toBe(expected) // Object.is equality\n\n    Expected: 200\n    Received: 503\n\n      2 | const s=()=>503;\n      3 | test.describe('Checkout',()=>{\n    > 4 |  test('pays 9.99',async()=>{expect(s()).toBe(200)});\n        |                                         ^\n      5 |  test('pays again',async()=>{const a=1;\n      6 |    expect(s()).toBe(200)});\n      7 |  test('differs',async()=>{expect(s()).toBe(404)});\n        at /t/p/cart.spec.js:4:41"
+  },
+  {
+   "name": "cart.spec.js: Checkout › pays again",
+   "details": "cart.spec.js:5:2 pays again\n  cart.spec.js:5:2 › Checkout › pays again ─────────────────────────────────────────────────────────\n\n    Error: expect(received).toBe(expected) // Object.is equality\n\n    Expected: 200\n    Received: 503\n\n      4 |  test('pays 9.99',async()=>{expect(s()).toBe(200)});\n      5 |  test('pays again',async()=>{const a=1;\n    > 6 |    expect(s()).toBe(200)});\n        |                ^\n      7 |  test('differs',async()=>{expect(s()).toBe(404)});\n      8 |  test('poll a',async()=>{await expect.poll(()=>s(),{timeout:500}).toBe(200)});\n      9 |  test('poll b',async()=>{const z=2;\n        at /t/p/cart.spec.js:6:16"
+  },
+  {
+   "name": "cart.spec.js: Checkout › differs",
+   "details": "cart.spec.js:7:2 differs\n  cart.spec.js:7:2 › Checkout › differs ────────────────────────────────────────────────────────────\n\n    Error: expect(received).toBe(expected) // Object.is equality\n\n    Expected: 404\n    Received: 503\n\n       5 |  test('pays again',async()=>{const a=1;\n       6 |    expect(s()).toBe(200)});\n    >  7 |  test('differs',async()=>{expect(s()).toBe(404)});\n         |                                       ^\n       8 |  test('poll a',async()=>{await expect.poll(()=>s(),{timeout:500}).toBe(200)});\n       9 |  test('poll b',async()=>{const z=2;\n      10 |    await expect.poll(()=>s(),{timeout:500}).toBe(200)});\n        at /t/p/cart.spec.js:7:39"
+  },
+  {
+   "name": "cart.spec.js: Checkout › poll a",
+   "details": "cart.spec.js:8:2 poll a\n  cart.spec.js:8:2 › Checkout › poll a ─────────────────────────────────────────────────────────────\n\n    Error: expect(received).toBe(expected) // Object.is equality\n\n    Expected: 200\n    Received: 503\n\n    Call Log:\n    - Timeout 500ms exceeded while waiting on the predicate\n\n       6 |    expect(s()).toBe(200)});\n       7 |  test('differs',async()=>{expect(s()).toBe(404)});\n    >  8 |  test('poll a',async()=>{await expect.poll(()=>s(),{timeout:500}).toBe(200)});\n         |                          ^\n       9 |  test('poll b',async()=>{const z=2;\n      10 |    await expect.poll(()=>s(),{timeout:500}).toBe(200)});\n      11 |  test('hang a',async()=>{test.setTimeout(400);await new Promise(()=>{})});\n        at /t/p/cart.spec.js:8:26"
+  },
+  {
+   "name": "cart.spec.js: Checkout › poll b",
+   "details": "cart.spec.js:9:2 poll b\n  cart.spec.js:9:2 › Checkout › poll b ─────────────────────────────────────────────────────────────\n\n    Error: expect(received).toBe(expected) // Object.is equality\n\n    Expected: 200\n    Received: 503\n\n    Call Log:\n    - Timeout 500ms exceeded while waiting on the predicate\n\n       8 |  test('poll a',async()=>{await expect.poll(()=>s(),{timeout:500}).toBe(200)});\n       9 |  test('poll b',async()=>{const z=2;\n    > 10 |    await expect.poll(()=>s(),{timeout:500}).toBe(200)});\n         |    ^\n      11 |  test('hang a',async()=>{test.setTimeout(400);await new Promise(()=>{})});\n      12 |  test('hang b',async()=>{test.setTimeout(400);\n      13 |    await new Promise(()=>{})});\n        at /t/p/cart.spec.js:10:4"
+  },
+  {
+   "name": "cart.spec.js: Checkout › hang a",
+   "details": "cart.spec.js:11:2 hang a\n  cart.spec.js:11:2 › Checkout › hang a ────────────────────────────────────────────────────────────\n\n    Test timeout of 400ms exceeded."
+  },
+  {
+   "name": "cart.spec.js: Checkout › hang b",
+   "details": "cart.spec.js:12:2 hang b\n  cart.spec.js:12:2 › Checkout › hang b ────────────────────────────────────────────────────────────\n\n    Test timeout of 400ms exceeded."
+  }
+ ],
+ "go": [
+  {
+   "name": "shop/cart.TestA",
+   "details": "=== RUN   TestA\n    cart_test.go:4: request: dial tcp 10.0.0.1:443: connect: connection refused\n--- FAIL: TestA (0.00s)"
+  },
+  {
+   "name": "shop/cart.TestB",
+   "details": "=== RUN   TestB\n    cart_test.go:7: request: dial tcp 10.0.0.1:443: connect: connection refused\n--- FAIL: TestB (0.00s)"
+  },
+  {
+   "name": "shop/cart.TestOther",
+   "details": "=== RUN   TestOther\n    cart_test.go:8: got 503, want 200\n--- FAIL: TestOther (0.00s)"
+  },
+  {
+   "name": "shop/cart.TestTa",
+   "details": "=== RUN   TestTa\n    cart_test.go:9: \n        \tError Trace:\t/t/cart_test.go:9\n        \tError:      \tNot equal: \n        \t            \texpected: 200\n        \t            \tactual  : 503\n        \tTest:       \tTestTa\n--- FAIL: TestTa (0.00s)"
+  },
+  {
+   "name": "shop/cart.TestTb",
+   "details": "=== RUN   TestTb\n    cart_test.go:12: \n        \tError Trace:\t/t/cart_test.go:12\n        \tError:      \tNot equal: \n        \t            \texpected: 200\n        \t            \tactual  : 503\n        \tTest:       \tTestTb\n--- FAIL: TestTb (0.00s)"
+  },
+  {
+   "name": "shop/cart.TestTc",
+   "details": "=== RUN   TestTc\n    cart_test.go:13: \n        \tError Trace:\t/t/cart_test.go:13\n        \tError:      \tNot equal: \n        \t            \texpected: 200\n        \t            \tactual  : 404\n        \tTest:       \tTestTc\n--- FAIL: TestTc (0.00s)"
+  },
+  {
+   "name": "shop/cart.TestSub/zero",
+   "details": "=== RUN   TestSub/zero\n    cart_test.go:14: boom\n--- FAIL: TestSub/zero (0.00s)"
+  }
+ ],
+ "goPanic": [
+  {
+   "name": "shop/cart.TestP",
+   "details": "=== RUN   TestP\n--- FAIL: TestP (0.00s)\npanic: runtime error: invalid memory address or nil pointer dereference [recovered, repanicked]\n[signal SIGSEGV: segmentation violation code=0x1 addr=0x0 pc=0x5ae782]\n\ngoroutine 21 [running]:\ntesting.tRunner.func1.2({0x60b1e0, 0x83a130})\n\t/usr/local/go/src/testing/testing.go:1872 +0x232\ntesting.tRunner.func1()\n\t/usr/local/go/src/testing/testing.go:1875 +0x35b\npanic({0x60b1e0?, 0x83a130?})\n\t/usr/local/go/src/runtime/panic.go:783 +0x132\nshop/cart.TestP(0xc000083180?)\n\t/t/panic_test.go:4 +0x2\ntesting.tRunner(0xc000083180, 0x662af0)\n\t/usr/local/go/src/testing/testing.go:1934 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/usr/local/go/src/testing/testing.go:1997 +0x465"
+  }
+ ],
+ "phpunit": [
+  {
+   "name": "testA",
+   "details": "RuntimeException: Connection refused\n/t/CartTest.php:4"
+  },
+  {
+   "name": "testB",
+   "details": "RuntimeException: Connection refused\n/t/CartTest.php:7"
+  },
+  {
+   "name": "testEqA",
+   "details": "Failed asserting that 503 is identical to 200.\n/t/CartTest.php:8"
+  },
+  {
+   "name": "testEqB",
+   "details": "Failed asserting that 503 is identical to 200.\n/t/CartTest.php:10"
+  },
+  {
+   "name": "testEqC",
+   "details": "Failed asserting that 404 is identical to 200.\n/t/CartTest.php:11"
+  }
+ ],
+ "rspec": [
+  {
+   "name": "Cart conn a",
+   "details": "Errno::ECONNREFUSED: Connection refused\n./cart_spec.rb:3:in 'block (2 levels) in <top (required)>'"
+  },
+  {
+   "name": "Cart conn b",
+   "details": "Errno::ECONNREFUSED: Connection refused\n./cart_spec.rb:6:in 'block (2 levels) in <top (required)>'"
+  },
+  {
+   "name": "Cart eq a",
+   "details": "RSpec::Expectations::ExpectationNotMetError: expected: 200\n     got: 503\n\n(compared using ==)\n./cart_spec.rb:8:in 'block (2 levels) in <top (required)>'"
+  },
+  {
+   "name": "Cart eq b",
+   "details": "RSpec::Expectations::ExpectationNotMetError: expected: 200\n     got: 503\n\n(compared using ==)\n./cart_spec.rb:10:in 'block (2 levels) in <top (required)>'"
+  },
+  {
+   "name": "Cart eq c",
+   "details": "RSpec::Expectations::ExpectationNotMetError: expected: 200\n     got: 404\n\n(compared using ==)\n./cart_spec.rb:12:in 'block (2 levels) in <top (required)>'"
+  }
+ ],
+ "rust": [
+  {
+   "name": "tests::a",
+   "details": "thread 'tests::a' (89) panicked at lib.rs:2:18:\nassertion `left == right` failed\n  left: 503\n right: 200\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+  },
+  {
+   "name": "tests::c",
+   "details": "thread 'tests::c' (91) panicked at lib.rs:5:18:\nassertion `left == right` failed\n  left: 404\n right: 200"
+  },
+  {
+   "name": "tests::b",
+   "details": "thread 'tests::b' (90) panicked at lib.rs:4:4:\nassertion `left == right` failed\n  left: 503\n right: 200"
+  },
+  {
+   "name": "tests::d",
+   "details": "thread 'tests::d' (92) panicked at lib.rs:6:60:\ncalled `Result::unwrap()` on an `Err` value: \"refused\""
+  },
+  {
+   "name": "tests::e",
+   "details": "thread 'tests::e' (93) panicked at lib.rs:8:46:\ncalled `Result::unwrap()` on an `Err` value: \"refused\""
+  }
+ ]
+}

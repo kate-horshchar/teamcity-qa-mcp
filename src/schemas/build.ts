@@ -25,7 +25,6 @@ export interface BuildDetail extends BuildCard {
     name: string;
     id: number;
   };
-  properties?: Record<string, string>;
   revisions?: Array<{ version: string; vcsBranchName?: string }>;
 }
 

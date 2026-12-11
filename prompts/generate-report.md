@@ -31,7 +31,7 @@ Apply the shared **qa-analysis** skill for all analysis decisions and the
    parameters (`buildTypeId`, `buildTypeIds`, or `projectId` — at most one;
    none for the default) and `sinceHours` set to the lookback window.
    This one call returns the overall summary, per-configuration breakdown,
-   builds in the window, failure clusters, and cross-config clusters.
+   build counts for the window, failure clusters, and cross-config clusters.
 
 2. **Handle the empty window.**
    If no builds fall within the window, produce the minimal report described
@@ -349,6 +349,8 @@ Shared analysis logic for all TeamCity QA commands. Apply these rules whenever p
 
 - A test is flaky only if it has both passed and failed within the review window.
 - A test that only fails is broken, not flaky. Do not confuse the two.
+- Evaluate alternation within one build configuration and branch. A test that always passes in one configuration and always fails in another is an environment difference, not flakiness. Pass `buildTypeId` to `get_test_history`.
+- Failures concentrated on one agent (`agentName` in the history) point to the environment.
 - Pass/fail alternation with no code changes between builds is the strongest flaky signal.
 - Use graduated language: "likely flaky", "possibly unstable", "insufficient evidence."
 - Never say "definitely flaky" unless the data is overwhelming.

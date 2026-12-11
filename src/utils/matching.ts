@@ -1,37 +1,24 @@
 // ── Failure clustering and cross-build matching ─────────────────────
 
+import { extractExceptionType, extractRootCause, rootCauseKey } from "./failure-text.js";
+
+/** Keeps responses compact when one cause breaks hundreds of tests. */
+const MAX_TEST_NAMES_PER_CLUSTER = 20;
+const MAX_CLUSTERS = 25;
+
 export interface FailureCluster {
   rootCause: string;
   exceptionType: string | null;
   count: number;
+  /** Affected tests, at most MAX_TEST_NAMES_PER_CLUSTER. */
   testNames: string[];
+  /** How many affected tests are not listed in testNames. */
+  omittedTestNames?: number;
 }
 
 /**
- * Extract root cause from failure details — first line before stack trace.
- */
-export function extractRootCause(details: string): string {
-  if (!details) return "Unknown";
-  // Take first line (before \n\tat or \n   at)
-  const firstLine = details.split(/\n\s*at\s/)[0].trim();
-  // Truncate if too long
-  return firstLine.length > 300 ? firstLine.slice(0, 300) + "..." : firstLine;
-}
-
-/**
- * Extract exception type from failure message.
- * Matches patterns like "com.example.SomeException" or just "SomeException".
- */
-export function extractExceptionType(details: string): string | null {
-  if (!details) return null;
-  // Match fully-qualified or simple exception/error names
-  const match = details.match(/([a-zA-Z_$][a-zA-Z0-9_$.]*(?:Exception|Error|Failure))/);
-  return match ? match[1] : null;
-}
-
-/**
- * Cluster failed tests by root cause.
- * Groups tests that share the same first-line error message.
+ * Cluster failed tests by root cause. Each cluster shows the message of
+ * its first test.
  */
 export function clusterByRootCause(
   tests: Array<{ testName: string; details: string }>,
@@ -39,24 +26,46 @@ export function clusterByRootCause(
   const clusterMap = new Map<string, FailureCluster>();
 
   for (const test of tests) {
-    const rootCause = extractRootCause(test.details);
-    const existing = clusterMap.get(rootCause);
+    const key = rootCauseKey(test.details);
+    const existing = clusterMap.get(key);
 
-    if (existing) {
-      existing.count++;
-      existing.testNames.push(test.testName);
-    } else {
-      clusterMap.set(rootCause, {
-        rootCause,
+    if (!existing) {
+      clusterMap.set(key, {
+        rootCause: extractRootCause(test.details),
         exceptionType: extractExceptionType(test.details),
         count: 1,
         testNames: [test.testName],
       });
+      continue;
+    }
+
+    existing.count++;
+    if (existing.testNames.length < MAX_TEST_NAMES_PER_CLUSTER) {
+      existing.testNames.push(test.testName);
+    } else {
+      existing.omittedTestNames = (existing.omittedTestNames ?? 0) + 1;
     }
   }
 
   // Sort by count descending
   return Array.from(clusterMap.values()).sort((a, b) => b.count - a.count);
+}
+
+/**
+ * The biggest clusters, as response fields. A build where every test fails
+ * differently would otherwise return thousands of clusters.
+ */
+export function limitClusters(clusters: FailureCluster[]): {
+  shown: FailureCluster[];
+  omitted: { omittedClusters?: { count: number; failedTests: number } };
+} {
+  const rest = clusters.slice(MAX_CLUSTERS);
+  return {
+    shown: clusters.slice(0, MAX_CLUSTERS),
+    omitted: rest.length === 0
+      ? {}
+      : { omittedClusters: { count: rest.length, failedTests: rest.reduce((sum, c) => sum + c.count, 0) } },
+  };
 }
 
 /**
@@ -71,10 +80,11 @@ export function matchesFailurePattern(
   if (!details) return false;
 
   if (exceptionType) {
-    const extracted = extractExceptionType(details);
-    if (extracted && extracted.toLowerCase().includes(exceptionType.toLowerCase())) {
-      return true;
-    }
+    const wanted = exceptionType.toLowerCase();
+    if (extractExceptionType(details)?.toLowerCase().includes(wanted)) return true;
+    // A wrapped exception ("Caused by: ...") is not the extracted type
+    const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp(`Caused by: [\\w.$]*${escaped}|(?:^|[^\\w$])${escaped}(?![\\w$])`, "i").test(details)) return true;
   }
 
   if (messageFragment) {

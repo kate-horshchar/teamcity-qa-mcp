@@ -6,6 +6,7 @@
 // unit-testable without a TeamCity instance.
 
 import type { BuildCard } from "../schemas/build.js";
+import { causeKey } from "./failure-text.js";
 import type { FailureCluster } from "./matching.js";
 
 // ── Time window ─────────────────────────────────────────────────────
@@ -52,6 +53,8 @@ export interface ConfigFailureSummary {
   topClusters: FailureCluster[];
   /** Only present when newFailuresOnly was requested and a baseline build existed. */
   newFailures?: string[];
+  /** How many new failures are not listed in newFailures. */
+  omittedNewFailures?: number;
   /** Set when analysis of this configuration failed; other fields are empty. */
   error?: string;
 }
@@ -127,13 +130,27 @@ export interface CrossConfigCluster {
   configCount: number;
   buildTypeIds: string[];
   totalTests: number;
+  /** "type": same exception type, but the messages differ between configs. */
+  matchedBy: "type" | "type+message";
+}
+
+/**
+ * Types that say nothing about the cause: many unrelated bugs share them,
+ * so their messages must match too.
+ */
+const GENERIC_TYPE =
+  /(?:Assert\w*|ComparisonFailure|ExpectationNotMet\w*|MultipleFailures\w*|^(?:Exception|Runtime(?:Exception|Error)|NullPointerException|NullReferenceException|Illegal(?:State|Argument)Exception|InvalidOperationException|IndexOutOfBoundsException|Timeout(?:Error|Exception)|ConditionTimeoutException|NoSuchElementException|StaleElementReferenceException|Element\w*Exception|ElementNotFound|TypeError|ReferenceError|ValueError|KeyError|AttributeError|IndexError|panic))$/;
+
+function isGenericType(exceptionType: string): boolean {
+  return GENERIC_TYPE.test(exceptionType.slice(exceptionType.lastIndexOf(".") + 1));
 }
 
 /**
  * Find root causes that appear in two or more configurations — the same
  * failure hitting several configs at once is a strong infrastructure
- * signal. Clusters are matched by exception type when present, otherwise
- * by the exact root-cause line.
+ * signal. A telling exception type is enough for a match ("UnknownHostException"
+ * with two host names is one DNS problem); a generic one (AssertionError,
+ * NullPointerException, a browser's TimeoutError) must come with the same message.
  */
 export function findCrossConfigClusters(perConfig: ConfigFailureSummary[]): CrossConfigCluster[] {
   const byKey = new Map<string, CrossConfigCluster & { configs: Set<string> }>();
@@ -141,7 +158,9 @@ export function findCrossConfigClusters(perConfig: ConfigFailureSummary[]): Cros
   for (const result of perConfig) {
     if (result.error) continue;
     for (const cluster of result.topClusters) {
-      const key = cluster.exceptionType ?? cluster.rootCause;
+      const type = cluster.exceptionType;
+      const message = causeKey(cluster.rootCause);
+      const key = type && !isGenericType(type) ? type : `${type ?? ""}|${message}`;
       let entry = byKey.get(key);
       if (!entry) {
         entry = {
@@ -150,10 +169,12 @@ export function findCrossConfigClusters(perConfig: ConfigFailureSummary[]): Cros
           configCount: 0,
           buildTypeIds: [],
           totalTests: 0,
+          matchedBy: "type+message",
           configs: new Set<string>(),
         };
         byKey.set(key, entry);
       }
+      if (message !== causeKey(entry.rootCause)) entry.matchedBy = "type";
       if (!entry.configs.has(result.buildTypeId)) {
         entry.configs.add(result.buildTypeId);
         entry.buildTypeIds.push(result.buildTypeId);

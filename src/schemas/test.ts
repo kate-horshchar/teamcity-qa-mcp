@@ -31,6 +31,9 @@ export interface TestHistoryEntry {
   date: string;
   status: string;
   duration?: number;
+  buildTypeId?: string;
+  branchName?: string;
+  agentName?: string;
 }
 
 export interface TestOccurrenceCard {

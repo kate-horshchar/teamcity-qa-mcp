@@ -30,7 +30,7 @@ This MCP server gives any MCP-compatible AI client structured, compact access to
 - **Read-only by design** — no builds triggered, no tests muted, nothing written to TeamCity. Every API call is a GET. See [Data, permissions & scope](#data-permissions--scope).
 - **Multi-config analysis** — aggregate failures across a list of build configurations or a whole project (nested subprojects included), with cross-config root-cause clusters: the same error hitting several configurations at once is a strong infrastructure signal.
 - **Flexible targeting** — key tools accept a single build configuration, a list, or a project; with no target they use the configured default.
-- **Root-cause clustering** — "43 failures" becomes "1 root cause: AuthException 503, affects 43 tests".
+- **Root-cause clustering** — "43 failures" becomes "1 root cause: AuthException 503, affects 43 tests". Works across languages — see [Test frameworks](#test-frameworks).
 - **Compact JSON responses** optimized for LLM consumption; graceful degradation when data is unavailable.
 - **Claude plugin included** ([`plugin/`](plugin/README.md)) — slash commands for triage, comparison, flaky review, and a self-contained HTML health report.
 - **Prompts for any MCP client** ([`prompts/`](prompts/README.md)) — the same workflows as ready-to-paste prompts for Cursor, VS Code Copilot, JetBrains AI, and others.
@@ -113,7 +113,6 @@ npx tsx scripts/smoke-test.ts
 | `TEAMCITY_BUILD_TYPE_ID` | Yes | — | Default build configuration to analyze |
 | `TEAMCITY_DEFAULT_LOOKBACK_BUILDS` | No | 20 | Number of recent builds to fetch |
 | `TEAMCITY_LOG_TAIL_LINES` | No | 200 | Lines to include in log tail excerpt |
-| `TEAMCITY_SIMILAR_FAILURES_LIMIT` | No | 10 | Max similar failures to return |
 
 ### How to get your TeamCity API token
 
@@ -123,6 +122,18 @@ npx tsx scripts/smoke-test.ts
 4. Put it in your MCP client configuration (the `--env` flag above) or in a `.env` file
 
 TeamCity tokens inherit the permissions of the account that creates them — there is no read-only switch on the token itself. Create the token from an account whose role on the target projects is view-only; the built-in *Project viewer* role is enough for everything this server does.
+
+## Test frameworks
+
+Builds, statuses, history, and comparisons work the same for any language — TeamCity provides that data. Root-cause clustering also has to read the failure text, which differs by framework:
+
+| Checked against | Frameworks |
+|---|---|
+| Real failures in TeamCity | JUnit |
+| Real framework output | pytest, unittest, Playwright, Jest, Go (including testify), PHPUnit, RSpec, Rust |
+| Sample messages | .NET, GoogleTest, XCTest |
+
+Other frameworks work too: failures are grouped by the text before the stack trace. When unsure, the server keeps failures apart rather than hide a second bug behind the first. If yours groups badly, [open an issue](https://github.com/kate-horshchar/teamcity-qa-mcp/issues/new/choose) with a sample message.
 
 ## Data, permissions & scope
 
@@ -150,7 +161,7 @@ TeamCity tokens inherit the permissions of the account that creates them — the
 | Tool | Description |
 |---|---|
 | `get_build_problems` | Get structured build-level problems |
-| `get_failed_tests` | Get failed test occurrences for a build |
+| `get_failed_tests` | Get failed test occurrences for a build, with the total count and pagination |
 | `get_test_failure_details` | Get failure message, stack trace, expected/actual values for one test |
 | `get_build_log_excerpt` | Get a compact log excerpt (tail + error windows), or regex-search the full log |
 | `get_build_changes` | Get commits/changes associated with a build |
@@ -158,7 +169,7 @@ TeamCity tokens inherit the permissions of the account that creates them — the
 ### History & patterns
 | Tool | Description |
 |---|---|
-| `get_test_history` | Get recent execution history for a test — the flaky-detection backbone |
+| `get_test_history` | Get recent execution history for a test, optionally in one build configuration — the flaky-detection backbone |
 | `cluster_build_failures` | Group failed tests of a build by root cause |
 | `find_failure_across_builds` | Check whether a failure pattern appeared in previous builds (firstSeen/lastSeen); supports config/list/project targets |
 
@@ -167,7 +178,7 @@ TeamCity tokens inherit the permissions of the account that creates them — the
 |---|---|
 | `get_build_summary` | Compact summary card for a build: status, problem count, failed test count |
 | `compare_builds` | Full diff of any two builds: new/fixed/persistent failures, missing/new tests, ignored changes |
-| `get_failed_build_analysis_context` | One-call context for a failed build: clustered failures, changes, log excerpt, auto-comparison with previous green |
+| `get_failed_build_analysis_context` | One-call context for a failed build: clustered failures, changes, log excerpt, auto-comparison with the previous green build of the same configuration and branch |
 | `get_green_build_diff_context` | One-call context for comparing green builds: grouped diff, changes, neighboring-build validation |
 
 ### Multi-config analysis
@@ -176,9 +187,10 @@ TeamCity tokens inherit the permissions of the account that creates them — the
 | `list_project_build_configs` | List all build configurations of a project, nested subprojects included |
 | `get_multi_config_failure_summary` | Aggregate failure summary across a config / list / project: overall counts, cross-config root-cause clusters, per-config breakdown; 24h window by default |
 
-### Runtime configuration
+### Server & runtime configuration
 | Tool | Description |
 |---|---|
+| `get_server_info` | Show the version of this server, whether the TeamCity connection works, and whether the default build configuration exists |
 | `set_build_type_id` | Switch the default build configuration at runtime (persists to found config files) |
 | `set_auth_token` | Update the TeamCity token at runtime (persists to found config files) |
 

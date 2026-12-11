@@ -113,6 +113,9 @@ export function normalizeTestHistoryEntry(raw: any): TestHistoryEntry {
     date: raw.build?.finishDate ?? raw.build?.startDate ?? "",
     status: raw.status ?? "UNKNOWN",
     duration: raw.duration != null ? Number(raw.duration) / 1000 : undefined,
+    buildTypeId: raw.build?.buildTypeId ?? undefined,
+    branchName: raw.build?.branchName ?? undefined,
+    agentName: raw.build?.agent?.name ?? undefined,
   };
 }
 
