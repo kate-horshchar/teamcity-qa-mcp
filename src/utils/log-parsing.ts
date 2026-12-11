@@ -3,20 +3,38 @@
 // These helpers extract relevant portions of a plain-text build log.
 // The goal is to return compact, useful excerpts rather than raw logs.
 
+// Matched against one log line at a time. Lines in a TeamCity log start with a
+// "[hh:mm:ss]E:" style prefix, so only the TeamCity pattern may anchor to ^.
 const ERROR_PATTERNS = [
+  // Any language or tool
   /\bERROR\b/i,
   /\bFAILED\b/i,
-  /\bFAILURE\b/i,
-  /\bException\b/,
-  /\bAssertionError\b/,
-  /\bAssertionFailedError\b/,
-  /\bComparisonFailure\b/,
-  /\bNullPointerException\b/,
-  /\bTimeoutException\b/,
-  /\bBuild failed\b/i,
-  /\bProcess exited with code [^0]\b/,
+  /\bFAIL(?:URE)?\b/,
   /\bfatal:/i,
+  /\bProcess exited with code (?!0\b)-?\d+/i,
+  /\b(?:Segmentation fault|core dumped|OOMKilled)\b/i,
+  // Error-level message inside a build step (the step and build headers are
+  // also error-level, but not tab-indented)
+  /^\[[\d:]+\]E:\t/,
+  // Type names: NullPointerException, TypeError, requests.exceptions.ConnectionError
+  /\b(?:[A-Z]\w*)?(?:Exception|Error|Failure)\b/,
+  // Maven/Gradle, JUnit-style summaries
+  /\b(?:Failures|Errors): [1-9]/,
+  // Python, pytest
+  /\bTraceback \(most recent call last\)/,
+  /(?:^|\s)E {3,}\S/,
+  // Go, Rust
   /\bpanic:/i,
+  /\bpanicked at\b/,
+  // JavaScript (npm, Jest, Mocha, Playwright), TAP
+  /\bnpm ERR!/,
+  /\b[1-9]\d* failing\b/,
+  /[✕✘]/,
+  /\bnot ok \d+/,
+  // Ruby
+  /\bErrno::\w+/,
+  // C, C++
+  /\bundefined reference to\b/,
 ];
 
 export interface LogExcerpt {
@@ -49,7 +67,8 @@ export type LogExcerptResult = LogExcerpt | LogUnavailable;
  * 1. Always include the tail N lines (configurable).
  * 2. Scan for error patterns and extract context windows around each match.
  * 3. Deduplicate overlapping windows.
- * 4. Return both the tail and error windows.
+ * 4. Return both the tail and error windows. Windows are guaranteed up to half
+ *    of the character budget, so a verbose tail cannot push them all out.
  */
 export function extractLogExcerpt(
   fullLog: string,
@@ -62,7 +81,7 @@ export function extractLogExcerpt(
 
   // Tail extraction
   const tailStart = Math.max(0, totalLines - tailLines);
-  const tail = lines.slice(tailStart).join("\n").slice(0, maxExcerptChars);
+  const fullTail = lines.slice(tailStart).join("\n");
 
   // Error windows
   const rawWindows: ErrorWindow[] = [];
@@ -85,14 +104,11 @@ export function extractLogExcerpt(
   // Merge overlapping windows
   const errorWindows = mergeWindows(rawWindows, lines);
 
-  // Truncate if total content is too large
-  let totalChars = tail.length;
-  const trimmedWindows: ErrorWindow[] = [];
-  for (const w of errorWindows) {
-    if (totalChars + w.content.length > maxExcerptChars) break;
-    totalChars += w.content.length;
-    trimmedWindows.push(w);
-  }
+  // Split the character budget between error windows and the tail
+  const windowChars = errorWindows.reduce((sum, w) => sum + w.content.length, 0);
+  const windowReserve = Math.min(windowChars, Math.floor(maxExcerptChars / 2));
+  const tail = takeLastLines(fullTail, maxExcerptChars - windowReserve);
+  const trimmedWindows = takeWindows(errorWindows, maxExcerptChars - tail.length);
 
   return {
     available: true,
@@ -101,6 +117,40 @@ export function extractLogExcerpt(
     tail,
     errorWindows: trimmedWindows,
   };
+}
+
+/** Keep the end of a text within maxChars, dropping a cut-off first line. */
+function takeLastLines(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  const cut = text.slice(text.length - maxChars);
+  const newline = cut.indexOf("\n");
+  return newline === -1 ? cut : cut.slice(newline + 1);
+}
+
+/** Keep windows in order within maxChars; the last one may be shortened. */
+function takeWindows(windows: ErrorWindow[], maxChars: number): ErrorWindow[] {
+  const taken: ErrorWindow[] = [];
+  let remaining = maxChars;
+
+  for (const w of windows) {
+    if (w.content.length <= remaining) {
+      taken.push(w);
+      remaining -= w.content.length;
+      continue;
+    }
+    const head = w.content.slice(0, remaining);
+    const newline = head.lastIndexOf("\n");
+    if (newline > 0) {
+      const content = head.slice(0, newline);
+      taken.push({ ...w, content, lineEnd: w.lineStart + content.split("\n").length - 1 });
+    } else if (taken.length === 0 && remaining > 0) {
+      // A single line longer than the whole budget
+      taken.push({ ...w, content: head, lineEnd: w.lineStart });
+    }
+    break;
+  }
+
+  return taken;
 }
 
 function mergeWindows(windows: ErrorWindow[], lines: string[]): ErrorWindow[] {
@@ -116,7 +166,9 @@ function mergeWindows(windows: ErrorWindow[], lines: string[]): ErrorWindow[] {
     if (next.lineStart <= current.lineEnd + 1) {
       // Overlapping or adjacent — merge
       current.lineEnd = Math.max(current.lineEnd, next.lineEnd);
-      current.matchedPattern += `, ${next.matchedPattern}`;
+      if (!current.matchedPattern.split(", ").includes(next.matchedPattern)) {
+        current.matchedPattern += `, ${next.matchedPattern}`;
+      }
     } else {
       current.content = lines.slice(current.lineStart, current.lineEnd + 1).join("\n");
       merged.push(current);

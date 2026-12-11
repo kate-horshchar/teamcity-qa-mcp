@@ -1,4 +1,4 @@
-# TeamCity QA Intelligence
+# QA-Focused MCP for TeamCity
 
 [![CI](https://github.com/kate-horshchar/teamcity-qa-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/kate-horshchar/teamcity-qa-mcp/actions/workflows/ci.yml)
 
@@ -46,19 +46,7 @@ This MCP server gives any MCP-compatible AI client structured, compact access to
 
 ## Installation
 
-One command for Claude Code — everything is configured inline:
-
-```bash
-claude mcp add --scope user --transport stdio teamcity-qa-mcp \
-  --env TEAMCITY_URL=https://your-teamcity.com \
-  --env TEAMCITY_TOKEN=your-token \
-  --env TEAMCITY_BUILD_TYPE_ID=Your_BuildConfig_Id \
-  -- npx -y teamcity-qa-mcp
-```
-
-No cloning, no source code, no `.env` file needed.
-
-> **Scope options:** `--scope user` makes the server available across all projects. Use `--scope project` to share config via `.mcp.json` in the repo, or omit the flag for local (current project only).
+See [Getting started](docs/getting-started.md) for setup instructions for your MCP client: Claude Code, Codex, and Claude Desktop on Windows, macOS, and Linux.
 
 <details>
 <summary>Install from GitHub instead of npm</summary>
@@ -76,17 +64,6 @@ claude mcp add --scope user --transport stdio teamcity-qa-mcp \
 This needs `git` on your machine and compiles TypeScript locally, so it is slower than the npm install.
 
 </details>
-
-### Claude Desktop
-
-```bash
-npx -y teamcity-qa-mcp setup-desktop \
-  --url https://your-teamcity.com \
-  --token your-token \
-  --build-type Your_BuildConfig_Id
-```
-
-Then restart Claude Desktop.
 
 ### Claude plugin (optional)
 

@@ -24,7 +24,13 @@ configurations per call, so pick the one you look at most often.
 
 ## 3. Connect the server to your AI client
 
-For Claude Code, one command is enough:
+Open your client below, replace the three sample values with yours, and run
+the command. There is nothing to clone or build.
+
+<details open>
+<summary><b>Claude Code</b></summary>
+
+**macOS / Linux** (Bash, Zsh)
 
 ```bash
 claude mcp add --scope user --transport stdio teamcity-qa-mcp \
@@ -34,19 +40,86 @@ claude mcp add --scope user --transport stdio teamcity-qa-mcp \
   -- npx -y teamcity-qa-mcp
 ```
 
-Other clients (Cursor, VS Code, JetBrains AI): register a stdio MCP server
-with the same command (`npx -y teamcity-qa-mcp`) and the same three
-environment variables.
+**Windows** (PowerShell)
+
+```powershell
+claude mcp add --scope user --transport stdio teamcity-qa-mcp --env TEAMCITY_URL=https://your-teamcity.com --env TEAMCITY_TOKEN=your-token --env TEAMCITY_BUILD_TYPE_ID=Your_BuildConfig_Id -- cmd /c npx -y teamcity-qa-mcp
+```
+
+`--scope user` makes the server available in all your projects. Use `--scope project` to share it through `.mcp.json` in a repository (do not commit your token), or omit the flag for the current project only.
+
+</details>
+
+<details>
+<summary><b>Codex</b></summary>
+
+**macOS / Linux** (Bash, Zsh)
+
+```bash
+codex mcp add teamcity-qa-mcp \
+  --env TEAMCITY_URL=https://your-teamcity.com \
+  --env TEAMCITY_TOKEN=your-token \
+  --env TEAMCITY_BUILD_TYPE_ID=Your_BuildConfig_Id \
+  -- npx -y teamcity-qa-mcp
+```
+
+**Windows** (PowerShell)
+
+```powershell
+codex mcp add teamcity-qa-mcp --env TEAMCITY_URL=https://your-teamcity.com --env TEAMCITY_TOKEN=your-token --env TEAMCITY_BUILD_TYPE_ID=Your_BuildConfig_Id -- cmd /c npx -y teamcity-qa-mcp
+```
+
+</details>
+
+<details>
+<summary><b>Claude Desktop</b></summary>
+
+Claude Desktop runs on macOS and Windows.
+
+**macOS** (Bash, Zsh)
+
+```bash
+npx -y teamcity-qa-mcp setup-desktop \
+  --url https://your-teamcity.com \
+  --token your-token \
+  --build-type Your_BuildConfig_Id
+```
+
+**Windows** (PowerShell)
+
+```powershell
+cmd /c npx -y teamcity-qa-mcp setup-desktop --url https://your-teamcity.com --token your-token --build-type Your_BuildConfig_Id
+```
+
+Then restart Claude Desktop.
+
+</details>
+
+<details>
+<summary><b>Cursor, VS Code, JetBrains AI, and other clients</b></summary>
+
+Register a stdio MCP server with the command `npx -y teamcity-qa-mcp` and three
+environment variables: `TEAMCITY_URL`, `TEAMCITY_TOKEN`, and
+`TEAMCITY_BUILD_TYPE_ID`.
+
+</details>
+
+No access to npm, or want to run a local build? See
+[Installation](../README.md#installation) in the README.
 
 ## 4. Verify the connection
 
-Ask your AI client:
+Open a **new session** in your AI client and ask:
 
-> List the recent builds
+> Use the teamcity-qa-mcp MCP server to list the 5 most recent TeamCity builds.
 
-**This worked if** you get back a short list of build cards — build number,
-status, start and finish dates, branch. If the cards are there, the token, the
-URL, and the configuration ID are all correct.
+If you registered the server under another name, use that name in the request.
+
+**This worked if** you get back a short list of build cards from your TeamCity —
+build number, status, start and finish dates, branch. If the cards are there,
+the token, the URL, and the configuration ID are all correct.
+
+If the server does not appear, restart the client.
 
 **If it did not work**, see [Troubleshooting](#troubleshooting) before
 continuing.
@@ -105,9 +178,19 @@ with whatever you have — a half-answer is fine, including where you gave up.
 - **The server never starts / shows as failed to connect** — almost always a
   missing environment variable. All three of `TEAMCITY_URL`, `TEAMCITY_TOKEN`
   and `TEAMCITY_BUILD_TYPE_ID` are required. The error goes to the MCP server
-  log, not to the chat: in Claude Code, check with `claude mcp list`.
+  log, not to the chat: check with `claude mcp list` in Claude Code or
+  `codex mcp list` in Codex.
+- **Windows: `unknown option '-y'`** — PowerShell removed the `--` from
+  the command. Put it in quotes: `'--'`.
+- **Windows: the saved command shows `C:/` instead of `/c`** — the command was
+  run in Git Bash, which rewrites `/c`. Remove the server
+  (`claude mcp remove --scope user teamcity-qa-mcp`) and add it again from
+  PowerShell.
 - **401 Unauthorized** — the token expired or lacks permissions. Create a new
   one and update it without restarting: ask the AI to call `set_auth_token`.
+  The new token is saved only to Claude Code, Claude Desktop, and `.env`
+  files; in Codex and other clients, also update it in the client's own
+  configuration, or the old token comes back in the next session.
 - **Empty build list** — check `TEAMCITY_BUILD_TYPE_ID`: it must be the ID
   (e.g. `MyProject_ApiTests`), not the display name.
 - **Log excerpt unavailable** — some TeamCity setups restrict log download;

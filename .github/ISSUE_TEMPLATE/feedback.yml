@@ -1,5 +1,5 @@
 name: Feedback, bug report, or idea
-description: Anything about TeamCity QA Intelligence — something broken, how the evaluation went, or something you wish it did.
+description: Anything about QA-Focused MCP for TeamCity — something broken, how the evaluation went, or something you wish it did.
 title: "[feedback] "
 body:
   - type: markdown
@@ -28,7 +28,7 @@ body:
         For feedback: whatever stood out — including what was confusing.
       placeholder: |
         I followed docs/getting-started.md and got as far as step 4. Asking
-        "List the recent builds" returned an empty list even though the build
+        to list the 5 most recent builds returned an empty list even though the build
         configuration has builds from today.
     validations:
       required: true

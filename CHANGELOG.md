@@ -5,6 +5,23 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.4.1] — 2026-12-10
+
+### Changed
+- `docs/getting-started.md`: collapsible setup instructions for Claude Code,
+  Codex, and Claude Desktop on Windows, macOS, and Linux, a clearer connection
+  check, and Windows troubleshooting. The README now links to it instead of
+  repeating the command.
+- Log excerpts find error lines from more languages and tools: Python, Go,
+  Rust, Ruby, C/C++, .NET, and JavaScript, in addition to Java. Exception
+  names such as `IllegalStateException` are now recognized too.
+
+### Fixed
+- Log excerpt: a long log tail no longer pushes out all error windows, and an
+  oversized tail keeps the end of the log instead of its beginning.
+- Log excerpt: multi-digit and negative exit codes (`137`, `-1073741819`)
+  are recognized as errors.
+
 ## [1.4.0] — 2026-10-27
 
 ### Changed
@@ -130,6 +147,7 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   build comparison, and aggregated analysis contexts; Claude Desktop setup
   script and live smoke test.
 
+[1.4.1]: https://github.com/kate-horshchar/teamcity-qa-mcp/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/kate-horshchar/teamcity-qa-mcp/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/kate-horshchar/teamcity-qa-mcp/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/kate-horshchar/teamcity-qa-mcp/compare/v1.2.0...v1.3.0
